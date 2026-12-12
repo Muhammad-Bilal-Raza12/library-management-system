@@ -1,12 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: {
-    remotePatterns: [
+  async rewrites() {
+    if (!process.env.BACKEND_URL) return [];
+    return [
       {
-        protocol: 'https',
-        hostname: 'covers.openlibrary.org',
+        source: '/api/:path*',
+        destination: `${process.env.BACKEND_URL}/api/:path*`,
       },
-    ],
+    ];
   },
 };
 
