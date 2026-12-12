@@ -1,0 +1,96 @@
+{
+  "colors": {
+    "bg": {
+      "canvas": "#F8F6F1",
+      "surface": "#FFFFFF",
+      "subtle": "#F1EDE4",
+      "muted": "#E7E1D5"
+    },
+    "ink": {
+      "primary": "#1C1B18",
+      "secondary": "#4A463F",
+      "muted": "#666158",
+      "inverse": "#FFFFFF"
+    },
+    "border": {
+      "subtle": "#E4DED2",
+      "default": "#D3CBB9",
+      "strong": "#9E9585"
+    },
+    "brand": {
+      "primary": "#1B4332",
+      "primaryHover": "#143326",
+      "primarySoft": "#E7F0EB",
+      "accent": "#9A4E24",
+      "accentHover": "#7D3E1B",
+      "accentSoft": "#F7ECE4"
+    },
+    "status": {
+      "available": {
+        "fg": "#185C3A",
+        "bg": "#E7F4EC",
+        "border": "#B7DEC7"
+      },
+      "dueSoon": {
+        "fg": "#824906",
+        "bg": "#FDF3E2",
+        "border": "#ECCB97"
+      },
+      "overdue": {
+        "fg": "#942324",
+        "bg": "#FBEAEA",
+        "border": "#E8B8B8"
+      },
+      "neutral": {
+        "fg": "#4A463F",
+        "bg": "#EFECE6",
+        "border": "#D5CFC3"
+      }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "serif": "var(--font-newsreader), Georgia, 'Times New Roman', serif",
+      "sans": "var(--font-ibm-plex-sans), -apple-system, BlinkMacSystemFont, sans-serif",
+      "mono": "var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace"
+    },
+    "scale": {
+      "xs": "0.75rem",
+      "sm": "0.875rem",
+      "base": "1rem",
+      "lg": "1.25rem",
+      "xl": "1.75rem",
+      "2xl": "2.5rem"
+    }
+  },
+  "spacing": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "5": "20px",
+    "6": "24px",
+    "8": "32px",
+    "10": "40px",
+    "12": "48px",
+    "16": "64px"
+  },
+  "radius": {
+    "none": "0px",
+    "sm": "3px",
+    "md": "6px",
+    "lg": "10px",
+    "pill": "9999px"
+  },
+  "shadow": {
+    "none": "none",
+    "card": "0 1px 2px rgba(28, 27, 24, 0.06)",
+    "raised": "0 4px 12px rgba(28, 27, 24, 0.08)",
+    "focus": "0 0 0 3px rgba(27, 67, 50, 0.28)"
+  },
+  "motion": {
+    "fast": "150ms",
+    "normal": "200ms",
+    "easing": "cubic-bezier(0.2, 0, 0, 1)"
+  }
+}

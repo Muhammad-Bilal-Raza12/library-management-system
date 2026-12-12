@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  server:
+    name: Server Lint, Typecheck & Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lms_user
+          POSTGRES_PASSWORD: lms_password
+          POSTGRES_DB: lms_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+      - name: Generate Prisma client & migrate
+        working-directory: server
+        env:
+          DATABASE_URL: postgresql://lms_user:lms_password@localhost:5432/lms_test?schema=public
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+      - name: Lint & Typecheck
+        working-directory: server
+        run: |
+          npm run lint
+          npm run typecheck
+      - name: Run unit & API tests
+        working-directory: server
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://lms_user:lms_password@localhost:5432/lms_test?schema=public
+          JWT_ACCESS_SECRET: ci-test-access-secret-minimum-32-characters
+          JWT_REFRESH_SECRET: ci-test-refresh-secret-minimum-32-characters
+          CLIENT_ORIGIN: http://localhost:3000
+        run: npm test
+
+  client:
+    name: Client Lint, Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install client dependencies
+        working-directory: client
+        run: npm ci
+      - name: Lint, Typecheck & Build
+        working-directory: client
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000/api
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run build

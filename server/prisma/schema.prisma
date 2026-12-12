@@ -1,0 +1,298 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  member
+  librarian
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+enum CopyStatus {
+  available
+  on_loan
+  reserved
+  lost
+  damaged
+  withdrawn
+}
+
+enum ReservationStatus {
+  waiting
+  ready
+  fulfilled
+  cancelled
+  expired
+}
+
+enum FineReason {
+  overdue
+  lost
+  damaged
+}
+
+enum FineStatus {
+  unpaid
+  paid
+  waived
+}
+
+enum NotificationType {
+  due_soon
+  overdue
+  reservation_ready
+  fine_added
+  membership_expiring
+  system
+}
+
+model User {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  role         UserRole   @default(member)
+  status       UserStatus @default(active)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  memberProfile       MemberProfile?
+  loans               Loan[]               @relation("MemberLoans")
+  issuedLoans         Loan[]               @relation("StaffIssuedLoans")
+  reservations        Reservation[]
+  fines               Fine[]               @relation("MemberFines")
+  waivedFines         Fine[]               @relation("StaffWaivedFines")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@map("users")
+}
+
+model MemberProfile {
+  userId           String   @id @map("user_id")
+  memberNo         String   @unique @map("member_no")
+  phone            String?
+  address          String?
+  joinedOn         DateTime @default(now()) @map("joined_on")
+  membershipExpiry DateTime @map("membership_expiry")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("member_profiles")
+}
+
+model Category {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  parentId String? @map("parent_id")
+
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryHierarchy")
+  books    Book[]
+
+  @@map("categories")
+}
+
+model Author {
+  id   String @id @default(uuid())
+  name String @unique
+
+  bookAuthors BookAuthor[]
+
+  @@map("authors")
+}
+
+model Book {
+  id               String   @id @default(uuid())
+  isbn             String   @unique
+  title            String
+  subtitle         String?
+  description      String?
+  publisher        String?
+  year             Int?
+  language         String   @default("English")
+  coverUrl         String?  @map("cover_url")
+  categoryId       String   @map("category_id")
+  replacementPrice Decimal? @map("replacement_price") @db.Decimal(10, 2)
+  archived         Boolean  @default(false)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  bookAuthors  BookAuthor[]
+  copies       Copy[]
+  reservations Reservation[]
+
+  @@index([title])
+  @@index([isbn])
+  @@index([categoryId])
+  @@index([language])
+  @@index([year])
+  @@map("books")
+}
+
+model BookAuthor {
+  bookId   String @map("book_id")
+  authorId String @map("author_id")
+
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, authorId])
+  @@map("book_authors")
+}
+
+model Copy {
+  id            String     @id @default(uuid())
+  bookId        String     @map("book_id")
+  barcode       String     @unique
+  shelfLocation String     @map("shelf_location")
+  condition     String     @default("Good")
+  status        CopyStatus @default(available)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  book  Book   @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  loans Loan[]
+
+  @@index([status])
+  @@index([bookId])
+  @@map("copies")
+}
+
+model Loan {
+  id         String    @id @default(uuid())
+  copyId     String    @map("copy_id")
+  userId     String    @map("user_id")
+  issuedBy   String    @map("issued_by")
+  issuedAt   DateTime  @default(now()) @map("issued_at")
+  dueAt      DateTime  @map("due_at")
+  returnedAt DateTime? @map("returned_at")
+  renewCount Int       @default(0) @map("renew_count")
+
+  copy   Copy   @relation(fields: [copyId], references: [id], onDelete: Restrict)
+  user   User   @relation("MemberLoans", fields: [userId], references: [id], onDelete: Restrict)
+  issuer User   @relation("StaffIssuedLoans", fields: [issuedBy], references: [id], onDelete: Restrict)
+  fines  Fine[]
+
+  @@index([userId, returnedAt])
+  @@index([dueAt])
+  @@index([copyId])
+  @@map("loans")
+}
+
+model Reservation {
+  id        String            @id @default(uuid())
+  bookId    String            @map("book_id")
+  userId    String            @map("user_id")
+  createdAt DateTime          @default(now()) @map("created_at")
+  status    ReservationStatus @default(waiting)
+  readyAt   DateTime?         @map("ready_at")
+  expiresAt DateTime?         @map("expires_at")
+
+  book Book @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([bookId, status, createdAt])
+  @@index([userId, status])
+  @@map("reservations")
+}
+
+model Fine {
+  id          String     @id @default(uuid())
+  loanId      String?    @map("loan_id")
+  userId      String     @map("user_id")
+  amount      Decimal    @db.Decimal(10, 2)
+  reason      FineReason
+  status      FineStatus @default(unpaid)
+  waiveReason String?    @map("waive_reason")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  paidAt      DateTime?  @map("paid_at")
+  waivedBy    String?    @map("waived_by")
+
+  loan   Loan? @relation(fields: [loanId], references: [id], onDelete: SetNull)
+  user   User  @relation("MemberFines", fields: [userId], references: [id], onDelete: Restrict)
+  waiver User? @relation("StaffWaivedFines", fields: [waivedBy], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([loanId])
+  @@map("fines")
+}
+
+model Notification {
+  id      String           @id @default(uuid())
+  userId  String           @map("user_id")
+  type    NotificationType
+  message String
+  read    Boolean          @default(false)
+  sentAt  DateTime         @default(now()) @map("sent_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, sentAt])
+  @@map("notifications")
+}
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
+
+model AuditLog {
+  id       String   @id @default(uuid())
+  actorId  String   @map("actor_id")
+  action   String
+  entity   String
+  entityId String   @map("entity_id")
+  details  Json?
+  at       DateTime @default(now())
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entity, entityId])
+  @@index([actorId, at])
+  @@index([at])
+  @@map("audit_logs")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}

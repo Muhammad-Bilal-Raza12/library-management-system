@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-newsreader: 'Newsreader';
+  --font-ibm-plex-sans: 'IBM Plex Sans';
+  --font-jetbrains-mono: 'JetBrains Mono';
+}
+
+@layer base {
+  html {
+    background-color: #f8f6f1;
+    color: #1c1b18;
+    font-family: var(--font-ibm-plex-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #f8f6f1;
+    color: #1c1b18;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-newsreader), Georgia, 'Times New Roman', serif;
+    color: #1c1b18;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1b4332;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
