@@ -31,7 +31,7 @@ export function StaffShell({ children }: StaffShellProps) {
   ];
 
   const memberLinks = [
-    { href: '/dashboard', label: 'My loans', icon: BookOpen },
+    { href: '/my-books', label: 'My Books', icon: BookOpen },
     { href: '/reservations', label: 'Reservations', icon: BookmarkSimple },
     { href: '/fines', label: 'Fines', icon: Receipt },
   ];

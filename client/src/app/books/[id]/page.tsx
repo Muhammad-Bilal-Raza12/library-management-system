@@ -2,12 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BookmarkSimple, MapPin } from '@phosphor-icons/react';
+import { ArrowLeft, BookmarkSimple, BookOpen, MapPin } from '@phosphor-icons/react';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { useAuth } from '@/components/providers';
 import { BookCover } from '@/components/ui/BookCover';
+import { BorrowConfirmModal } from '@/components/ui/BorrowConfirmModal';
 import { StatusChip, StatusTone } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -16,12 +17,14 @@ import { PageHeaderSkeleton } from '@/components/ui/Skeleton';
 interface BookDetail {
   id: string;
   isbn: string;
+  isbn10?: string | null;
   title: string;
   subtitle: string | null;
   description: string | null;
   publisher: string | null;
   year: number | null;
   language: string;
+  genres?: string | null;
   coverUrl: string | null;
   replacementPrice: number | null;
   archived: boolean;
@@ -31,12 +34,27 @@ interface BookDetail {
   availableCopies: number;
   earliestReturnDate: string | null;
   waitingQueueCount: number;
+  myActiveLoan: {
+    id: string;
+    issuedAt: string;
+    dueAt: string;
+    renewCount: number;
+    renewalsRemaining: number;
+  } | null;
   myReservation: {
     id: string;
     status: string;
     expiresAt: string | null;
     queuePosition: number | null;
   } | null;
+  lendingRules?: {
+    loanDays: number;
+    maxLoans: number;
+    maxRenewals: number;
+    holdDays: number;
+    finePerDay: number;
+    maxUnpaidFines: number;
+  };
   copies: Array<{
     id: string;
     barcode: string;
@@ -58,10 +76,14 @@ const copyStatusDisplay: Record<string, { label: string; tone: StatusTone }> = {
 
 export default function BookDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const bookId = params.id;
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
   const [reserveBusy, setReserveBusy] = useState(false);
+  const [borrowModalOpen, setBorrowModalOpen] = useState(false);
+  const [borrowBusy, setBorrowBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -71,7 +93,51 @@ export default function BookDetailPage() {
     queryFn: async () => (await apiRequest<BookDetail>(`/books/${bookId}`)).data,
   });
 
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['book', bookId] });
+    queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    queryClient.invalidateQueries({ queryKey: ['me', 'loans'] });
+    queryClient.invalidateQueries({ queryKey: ['reservations'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  const handleBorrowConfirm = async () => {
+    if (!book) return;
+    setFeedback(null);
+    setBorrowBusy(true);
+    try {
+      const res = await apiRequest<{ dueAt: string; availableCopies: number }>(
+        `/books/${bookId}/borrow`,
+        { method: 'POST' },
+      );
+      const dueStr = new Date(res.data.dueAt).toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+      setFeedback({
+        tone: 'success',
+        text: `Borrowed "${book.title}". Due back ${dueStr}. View and manage it in My Books.`,
+      });
+      setBorrowModalOpen(false);
+      invalidateAll();
+    } catch (err) {
+      setFeedback({
+        tone: 'error',
+        text: err instanceof ApiClientError ? err.message : 'Unable to borrow this book.',
+      });
+      setBorrowModalOpen(false);
+    } finally {
+      setBorrowBusy(false);
+    }
+  };
+
   const handleReserve = async () => {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/books/${bookId}`)}`);
+      return;
+    }
     setFeedback(null);
     setReserveBusy(true);
     try {
@@ -90,8 +156,7 @@ export default function BookDetailPage() {
             ? 'Reservation confirmed. You are next in line when a copy returns.'
             : `Reservation confirmed. ${ahead} ${ahead === 1 ? 'person is' : 'people are'} ahead of you in the queue.`,
       });
-      queryClient.invalidateQueries({ queryKey: ['book', bookId] });
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
+      invalidateAll();
     } catch (err) {
       setFeedback({
         tone: 'error',
@@ -128,6 +193,8 @@ export default function BookDetailPage() {
   }
 
   const authorNames = book.authors.map((a) => a.name);
+  const rules = book.lendingRules;
+  const loginBackHref = `/login?next=${encodeURIComponent(`/books/${book.id}`)}`;
 
   return (
     <div className="mx-auto max-w-page px-4 py-8 md:px-8">
@@ -156,17 +223,78 @@ export default function BookDetailPage() {
                 tone={book.availableCopies > 0 ? 'available' : 'dueSoon'}
                 label={
                   book.availableCopies > 0
-                    ? `${book.availableCopies} available`
+                    ? `${book.availableCopies} of ${book.totalCopies} available`
                     : 'All copies out'
                 }
               />
             </div>
 
-            {book.availableCopies > 0 ? (
-              <p className="text-sm text-ink-muted">
-                Pick up a copy from the stacks and bring it to the circulation desk with your
-                library card.
-              </p>
+            {book.myActiveLoan ? (
+              <div className="space-y-2.5">
+                <Alert tone="success">
+                  You currently have this book borrowed (due{' '}
+                  {new Date(book.myActiveLoan.dueAt).toLocaleDateString('en-GB', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                  ).
+                </Alert>
+                <Link
+                  href="/my-books"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-surface"
+                >
+                  Manage in My Books
+                </Link>
+              </div>
+            ) : book.myReservation?.status === 'ready' ? (
+              <div className="space-y-2.5">
+                <Alert tone="info">
+                  Your reserved copy is ready
+                  {book.myReservation.expiresAt
+                    ? ` until ${new Date(book.myReservation.expiresAt).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}`
+                    : ''}
+                  .
+                </Alert>
+                <Button
+                  type="button"
+                  onClick={() => setBorrowModalOpen(true)}
+                  className="w-full"
+                >
+                  <BookOpen className="h-4 w-4" weight="bold" aria-hidden="true" />
+                  Borrow held copy
+                </Button>
+              </div>
+            ) : book.availableCopies > 0 ? (
+              <div className="space-y-3">
+                <p className="text-sm text-ink-muted">
+                  Standard {rules?.loanDays ?? 14}-day loan · up to {rules?.maxRenewals ?? 2}{' '}
+                  renewals · ${(rules?.finePerDay ?? 1).toFixed(2)}/day overdue fine.
+                </p>
+                {user ? (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setFeedback(null);
+                      setBorrowModalOpen(true);
+                    }}
+                    className="w-full"
+                  >
+                    <BookOpen className="h-4 w-4" weight="bold" aria-hidden="true" />
+                    Borrow
+                  </Button>
+                ) : (
+                  <Link
+                    href={loginBackHref}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-ink hover:bg-primary-hover"
+                  >
+                    Sign in to borrow
+                  </Link>
+                )}
+              </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-ink-muted">
@@ -188,11 +316,17 @@ export default function BookDetailPage() {
                 )}
 
                 {book.myReservation ? (
-                  <Alert tone="info">
-                    {book.myReservation.status === 'ready'
-                      ? 'Your hold is ready for pickup at the circulation desk.'
-                      : `You are #${book.myReservation.queuePosition ?? 1} in the queue.`}
-                  </Alert>
+                  <div className="space-y-2.5">
+                    <Alert tone="info">
+                      You are #{book.myReservation.queuePosition ?? 1} in the reservation queue.
+                    </Alert>
+                    <Link
+                      href="/my-books?tab=reservations"
+                      className="inline-flex min-h-[40px] w-full items-center justify-center rounded-md border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-surface"
+                    >
+                      View in My Books
+                    </Link>
+                  </div>
                 ) : user ? (
                   <Button
                     type="button"
@@ -201,14 +335,14 @@ export default function BookDetailPage() {
                     className="w-full"
                   >
                     <BookmarkSimple className="h-4 w-4" weight="regular" aria-hidden="true" />
-                    Reserve this title
+                    Reserve
                   </Button>
                 ) : (
                   <Link
-                    href="/login"
+                    href={loginBackHref}
                     className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-ink hover:bg-primary-hover"
                   >
-                    Sign in to place a hold
+                    Sign in to reserve
                   </Link>
                 )}
               </div>
@@ -218,7 +352,16 @@ export default function BookDetailPage() {
 
         {/* Bibliographic record and physical copies ledger */}
         <section className="space-y-8 lg:col-span-9">
-          {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+          {feedback && (
+            <Alert tone={feedback.tone}>
+              {feedback.text}{' '}
+              {feedback.tone === 'success' && (
+                <Link href="/my-books" className="font-semibold underline">
+                  Open My Books
+                </Link>
+              )}
+            </Alert>
+          )}
 
           <div>
             <Link
@@ -237,12 +380,12 @@ export default function BookDetailPage() {
 
           <dl className="grid grid-cols-2 gap-6 border-y border-line py-5 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-ink-muted">ISBN</dt>
+              <dt className="text-ink-muted">ISBN-13</dt>
               <dd className="mt-1 font-semibold text-ink num-tabular">{book.isbn}</dd>
             </div>
             <div>
-              <dt className="text-ink-muted">Publisher</dt>
-              <dd className="mt-1 font-semibold text-ink">{book.publisher ?? '—'}</dd>
+              <dt className="text-ink-muted">ISBN-10</dt>
+              <dd className="mt-1 font-semibold text-ink num-tabular">{book.isbn10 ?? '—'}</dd>
             </div>
             <div>
               <dt className="text-ink-muted">Publication year</dt>
@@ -253,6 +396,24 @@ export default function BookDetailPage() {
               <dd className="mt-1 font-semibold text-ink">{book.language}</dd>
             </div>
           </dl>
+
+          {book.genres && (
+            <div className="flex flex-wrap gap-2">
+              {book.genres
+                .split(',')
+                .map((g) => g.trim())
+                .filter(Boolean)
+                .map((g) => (
+                  <Link
+                    key={g}
+                    href={`/catalog?q=${encodeURIComponent(g)}`}
+                    className="rounded-sm border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:border-primary hover:text-ink"
+                  >
+                    {g}
+                  </Link>
+                ))}
+            </div>
+          )}
 
           {book.description && (
             <div className="space-y-2">
@@ -297,7 +458,11 @@ export default function BookDetailPage() {
                           </td>
                           <td className="py-3 pr-4 text-ink num-tabular">
                             <span className="inline-flex items-center gap-1.5">
-                              <MapPin className="h-4 w-4 text-ink-muted" weight="regular" aria-hidden="true" />
+                              <MapPin
+                                className="h-4 w-4 text-ink-muted"
+                                weight="regular"
+                                aria-hidden="true"
+                              />
                               {copy.shelfLocation}
                             </span>
                           </td>
@@ -325,6 +490,27 @@ export default function BookDetailPage() {
           </div>
         </section>
       </div>
+
+      <BorrowConfirmModal
+        book={
+          borrowModalOpen
+            ? {
+                id: book.id,
+                title: book.title,
+                authors: authorNames,
+                coverUrl: book.coverUrl,
+                isHeldCopy: book.myReservation?.status === 'ready',
+              }
+            : null
+        }
+        loanDays={rules?.loanDays ?? 14}
+        maxLoans={rules?.maxLoans ?? 5}
+        maxRenewals={rules?.maxRenewals ?? 2}
+        finePerDay={rules?.finePerDay ?? 1.0}
+        busy={borrowBusy}
+        onConfirm={handleBorrowConfirm}
+        onClose={() => setBorrowModalOpen(false)}
+      />
     </div>
   );
 }

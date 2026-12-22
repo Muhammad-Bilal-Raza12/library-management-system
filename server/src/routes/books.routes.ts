@@ -15,6 +15,7 @@ import {
   updateBook,
   updateCopy,
 } from '../services/catalog.service';
+import { borrowBook } from '../services/circulation.service';
 import { sendSuccess } from '../utils/response';
 
 const router = Router();
@@ -157,6 +158,7 @@ router.get(
       const result = await listBooks({
         ...query,
         includeArchived: isStaff ? query.includeArchived : false,
+        currentUserId: req.user?.id,
       });
       sendSuccess(res, result.items, 200, result.pagination);
     } catch (err) {
@@ -189,6 +191,20 @@ router.get(
     try {
       const detail = await getBookDetail(String(req.params.id), req.user?.id);
       sendSuccess(res, detail, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  '/:id/borrow',
+  authenticate,
+  authorize(UserRole.member, UserRole.librarian, UserRole.admin),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const loan = await borrowBook(req.user!, String(req.params.id));
+      sendSuccess(res, loan, 201);
     } catch (err) {
       next(err);
     }

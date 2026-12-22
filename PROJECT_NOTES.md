@@ -43,3 +43,9 @@ A full-stack Library Management System built as a monorepo with a Next.js fronte
   - Real-time search: `GET /api/books/suggest?q=...&limit=8` + accessible `BookSearchAutocomplete` on `/` and `/catalog` (2+ chars, 250ms debounce, `AbortController` + request sequence guard, arrow keys/Enter/Escape, cover/title/author/availability, `"No books found"`).
   - `/catalog` upgraded to **24 books per page** with numbered pagination window and CC BY-SA 4.0 dataset attribution. `BookCover` resets image state on `coverUrl` change.
   - Tests: 34/34 backend tests passing, server/client typecheck + lint passing.
+- **Phase 3 (Borrowing, Reservations & My Books) — DONE**:
+  - Self-service borrowing (`POST /api/books/:id/borrow`) and self-return (`POST /api/loans/:id/return` for loan owner or staff) enforced atomically inside PostgreSQL transactions using `pg_advisory_xact_lock` per user + `FOR UPDATE SKIP LOCKED` + conditional `updateMany`. Blocks duplicate active loans, >5 active loans, >$10 unpaid fines (including live accruing overdue fines), unverified emails, and concurrent last-copy races.
+  - Branded HTML + text email notifications (including 3-day reservation hold pickup link to `/my-books?tab=reservations`).
+  - `BorrowConfirmModal` on `/catalog` cards, `/books/[id]`, and `/my-books` ready holds; signed-out clicks redirect to `/login?next=/books/<id>`.
+  - Added `/my-books` page linked in desktop/mobile nav and footer with **Current loans** (sorted by nearest due date, live days left, `due within 3 days` & `overdue` + `$1.00/day` fine highlights, Return & Renew), **Reservations** (queue position / hold expiry, Borrow now, Cancel), and **History** tabs.
+  - Tests: 35/35 backend tests passing (including last-copy concurrency race test), server/client typecheck + lint passing.

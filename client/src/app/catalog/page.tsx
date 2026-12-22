@@ -3,11 +3,13 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CaretLeft, CaretRight, SlidersHorizontal, X } from '@phosphor-icons/react';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, ApiClientError } from '@/lib/api';
+import { useAuth } from '@/components/providers';
 import { BookCover } from '@/components/ui/BookCover';
 import { BookSearchAutocomplete } from '@/components/ui/BookSearchAutocomplete';
+import { BorrowCandidate, BorrowConfirmModal } from '@/components/ui/BorrowConfirmModal';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -29,6 +31,8 @@ interface CatalogBook {
   availableCopies: number;
   earliestReturnDate: string | null;
   activeReservationsCount: number;
+  myActiveLoanId?: string | null;
+  myReservation?: { id: string; status: string } | null;
 }
 
 interface CatalogMeta {
@@ -39,9 +43,17 @@ interface CatalogMeta {
 function CatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   const [qInput, setQInput] = useState(searchParams.get('q') ?? '');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [borrowTarget, setBorrowTarget] = useState<BorrowCandidate | null>(null);
+  const [borrowBusy, setBorrowBusy] = useState(false);
+  const [reserveBusyId, setReserveBusyId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(
+    null,
+  );
 
   const q = searchParams.get('q') ?? '';
   const category = searchParams.get('category') ?? '';
@@ -109,6 +121,95 @@ function CatalogContent() {
 
   const handleSearchSubmit = (raw: string) => {
     updateParams({ q: raw.trim() || null });
+  };
+
+  const invalidateCatalogData = () => {
+    queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    queryClient.invalidateQueries({ queryKey: ['book'] });
+    queryClient.invalidateQueries({ queryKey: ['me', 'loans'] });
+    queryClient.invalidateQueries({ queryKey: ['reservations'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  const handleBorrowClick = (book: CatalogBook, isHeldCopy = false) => {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/books/${book.id}`)}`);
+      return;
+    }
+    setFeedback(null);
+    setBorrowTarget({
+      id: book.id,
+      title: book.title,
+      authors: book.authors.map((a) => a.name),
+      coverUrl: book.coverUrl,
+      isHeldCopy,
+    });
+  };
+
+  const handleBorrowConfirm = async () => {
+    if (!borrowTarget) return;
+    setFeedback(null);
+    setBorrowBusy(true);
+    try {
+      const res = await apiRequest<{ dueAt: string; availableCopies: number }>(
+        `/books/${borrowTarget.id}/borrow`,
+        { method: 'POST' },
+      );
+      const dueStr = new Date(res.data.dueAt).toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+      setFeedback({
+        tone: 'success',
+        text: `Borrowed "${borrowTarget.title}". Due back ${dueStr}.`,
+      });
+      setBorrowTarget(null);
+      invalidateCatalogData();
+    } catch (err) {
+      setFeedback({
+        tone: 'error',
+        text: err instanceof ApiClientError ? err.message : 'Unable to borrow this book.',
+      });
+      setBorrowTarget(null);
+    } finally {
+      setBorrowBusy(false);
+    }
+  };
+
+  const handleReserveClick = async (book: CatalogBook) => {
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/books/${book.id}`)}`);
+      return;
+    }
+    setFeedback(null);
+    setReserveBusyId(book.id);
+    try {
+      const res = await apiRequest<{ queuePosition: number; peopleAhead: number }>(
+        '/reservations',
+        {
+          method: 'POST',
+          body: JSON.stringify({ bookId: book.id }),
+        },
+      );
+      const ahead = res.data.peopleAhead;
+      setFeedback({
+        tone: 'success',
+        text:
+          ahead === 0
+            ? `Reserved "${book.title}". You are next in line when a copy returns.`
+            : `Reserved "${book.title}". You are #${res.data.queuePosition} in the queue.`,
+      });
+      invalidateCatalogData();
+    } catch (err) {
+      setFeedback({
+        tone: 'error',
+        text: err instanceof ApiClientError ? err.message : 'Unable to place reservation.',
+      });
+    } finally {
+      setReserveBusyId(null);
+    }
   };
 
   const getPageNumbers = (current: number, total: number): Array<number | 'ellipsis'> => {
@@ -324,7 +425,9 @@ function CatalogContent() {
         </aside>
 
         {/* Right book grid */}
-        <section aria-label="Catalog results" className="lg:col-span-9">
+        <section aria-label="Catalog results" className="space-y-6 lg:col-span-9">
+          {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+
           {isLoading ? (
             <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
               {Array.from({ length: 6 }).map((_, idx) => (
@@ -406,6 +509,53 @@ function CatalogContent() {
                               })}`
                             : ''}
                         </p>
+
+                        <div className="pt-2">
+                          {book.myActiveLoanId ? (
+                            <Link
+                              href="/my-books"
+                              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-md border border-ok-line bg-ok-bg px-3 text-sm font-semibold text-ok hover:bg-ok-bg/80"
+                            >
+                              Borrowed · View in My Books
+                            </Link>
+                          ) : book.myReservation?.status === 'ready' ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="w-full"
+                              onClick={() => handleBorrowClick(book, true)}
+                            >
+                              Borrow held copy
+                            </Button>
+                          ) : book.myReservation?.status === 'waiting' ? (
+                            <Link
+                              href="/my-books?tab=reservations"
+                              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-md border border-warn-line bg-warn-bg px-3 text-sm font-semibold text-warn hover:bg-warn-bg/80"
+                            >
+                              Reserved · View queue
+                            </Link>
+                          ) : isAvailable ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="w-full"
+                              onClick={() => handleBorrowClick(book)}
+                            >
+                              Borrow
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              isLoading={reserveBusyId === book.id}
+                              className="w-full"
+                              onClick={() => handleReserveClick(book)}
+                            >
+                              Reserve
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </article>
                   );
@@ -489,6 +639,13 @@ function CatalogContent() {
           )}
         </section>
       </div>
+
+      <BorrowConfirmModal
+        book={borrowTarget}
+        busy={borrowBusy}
+        onConfirm={handleBorrowConfirm}
+        onClose={() => setBorrowTarget(null)}
+      />
     </div>
   );
 }

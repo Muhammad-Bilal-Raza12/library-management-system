@@ -33,6 +33,7 @@ export function SiteHeader() {
   const navItems = isStaff
     ? [
         { href: '/catalog', label: 'Catalog' },
+        { href: '/my-books', label: 'My Books' },
         {
           href: user?.role === 'admin' ? '/admin' : '/desk',
           label: user?.role === 'admin' ? 'Admin' : 'Staff desk',
@@ -42,8 +43,7 @@ export function SiteHeader() {
     : user
       ? [
           { href: '/catalog', label: 'Catalog' },
-          { href: '/dashboard', label: 'My loans' },
-          { href: '/reservations', label: 'Reservations' },
+          { href: '/my-books', label: 'My Books' },
           { href: '/fines', label: 'Fines' },
         ]
       : [{ href: '/catalog', label: 'Catalog' }];

@@ -113,7 +113,7 @@ router.post(
   validate({ body: returnByBarcodeSchema }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await returnLoan(req.user!.id, {
+      const result = await returnLoan(req.user!, {
         barcode: req.body.barcode,
         condition: req.body.condition,
       });
@@ -128,7 +128,7 @@ router.post(
  * @openapi
  * /loans/{id}/return:
  *   post:
- *     summary: Return an open loan by loan ID (Librarian, Admin)
+ *     summary: Return an open loan by loan ID (Member for own loan, or Librarian/Admin)
  *     tags: [Circulation]
  *     security:
  *       - cookieAuth: []
@@ -139,10 +139,10 @@ router.post(
 router.post(
   '/:id/return',
   authenticate,
-  authorize(UserRole.librarian, UserRole.admin),
+  authorize(UserRole.member, UserRole.librarian, UserRole.admin),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await returnLoan(req.user!.id, {
+      const result = await returnLoan(req.user!, {
         loanId: String(req.params.id),
         condition: typeof req.body?.condition === 'string' ? req.body.condition : undefined,
       });

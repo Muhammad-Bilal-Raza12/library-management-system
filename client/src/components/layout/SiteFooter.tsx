@@ -73,8 +73,8 @@ export function SiteFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/dashboard" className="inline-flex min-h-[40px] items-center hover:text-primary">
-                    My loans
+                  <Link href="/my-books" className="inline-flex min-h-[40px] items-center hover:text-primary">
+                    My Books
                   </Link>
                 </li>
                 <li>

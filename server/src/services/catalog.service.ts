@@ -2,6 +2,7 @@ import { CopyStatus, Prisma, ReservationStatus } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AppError, PaginationMeta } from '../utils/response';
 import { recordAuditLog } from './audit.service';
+import { getLibrarySettings } from './settings.service';
 
 export interface CatalogQueryInput {
   q?: string;
@@ -14,6 +15,7 @@ export interface CatalogQueryInput {
   page: number;
   limit: number;
   includeArchived?: boolean;
+  currentUserId?: string;
 }
 
 export async function listBooks(input: CatalogQueryInput) {
@@ -129,6 +131,38 @@ export async function listBooks(input: CatalogQueryInput) {
     }),
   ]);
 
+  const bookIds = books.map((b) => b.id);
+  const myLoanByBookId = new Map<string, string>();
+  const myReservationByBookId = new Map<string, { id: string; status: ReservationStatus }>();
+
+  if (input.currentUserId && bookIds.length > 0) {
+    const [myLoans, myReservations] = await Promise.all([
+      prisma.loan.findMany({
+        where: {
+          userId: input.currentUserId,
+          returnedAt: null,
+          copy: { bookId: { in: bookIds } },
+        },
+        select: { id: true, copy: { select: { bookId: true } } },
+      }),
+      prisma.reservation.findMany({
+        where: {
+          userId: input.currentUserId,
+          bookId: { in: bookIds },
+          status: { in: [ReservationStatus.waiting, ReservationStatus.ready] },
+        },
+        select: { id: true, bookId: true, status: true },
+      }),
+    ]);
+
+    for (const loan of myLoans) {
+      myLoanByBookId.set(loan.copy.bookId, loan.id);
+    }
+    for (const res of myReservations) {
+      myReservationByBookId.set(res.bookId, { id: res.id, status: res.status });
+    }
+  }
+
   const items = books.map((book) => {
     const activeCopies = book.copies.filter((c) => c.status !== CopyStatus.withdrawn);
     const availableCount = activeCopies.filter((c) => c.status === CopyStatus.available).length;
@@ -139,12 +173,14 @@ export async function listBooks(input: CatalogQueryInput) {
     return {
       id: book.id,
       isbn: book.isbn,
+      isbn10: book.isbn10,
       title: book.title,
       subtitle: book.subtitle,
       publisher: book.publisher,
       year: book.year,
       language: book.language,
       coverUrl: book.coverUrl,
+      genres: book.genres,
       archived: book.archived,
       category: book.category,
       authors: book.bookAuthors.map((ba) => ba.author),
@@ -153,6 +189,8 @@ export async function listBooks(input: CatalogQueryInput) {
       availableCopies: availableCount,
       earliestReturnDate: availableCount === 0 ? (onLoanDueDates[0] ?? null) : null,
       activeReservationsCount: book._count.reservations,
+      myActiveLoanId: myLoanByBookId.get(book.id) ?? null,
+      myReservation: myReservationByBookId.get(book.id) ?? null,
     };
   });
 
@@ -277,32 +315,41 @@ export async function getCatalogMeta() {
 }
 
 export async function getBookDetail(bookId: string, currentUserId?: string) {
-  const book = await prisma.book.findUnique({
-    where: { id: bookId },
-    include: {
-      category: {
-        select: { id: true, name: true, parent: { select: { id: true, name: true } } },
-      },
-      bookAuthors: {
-        include: { author: { select: { id: true, name: true } } },
-      },
-      copies: {
-        orderBy: { barcode: 'asc' },
-        include: {
-          loans: {
-            where: { returnedAt: null },
-            select: { id: true, dueAt: true, issuedAt: true },
-            take: 1,
+  const [book, settings, myActiveLoan] = await Promise.all([
+    prisma.book.findUnique({
+      where: { id: bookId },
+      include: {
+        category: {
+          select: { id: true, name: true, parent: { select: { id: true, name: true } } },
+        },
+        bookAuthors: {
+          include: { author: { select: { id: true, name: true } } },
+        },
+        copies: {
+          orderBy: { barcode: 'asc' },
+          include: {
+            loans: {
+              where: { returnedAt: null },
+              select: { id: true, dueAt: true, issuedAt: true },
+              take: 1,
+            },
           },
         },
+        reservations: {
+          where: { status: { in: [ReservationStatus.waiting, ReservationStatus.ready] } },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, userId: true, status: true, createdAt: true, expiresAt: true },
+        },
       },
-      reservations: {
-        where: { status: { in: [ReservationStatus.waiting, ReservationStatus.ready] } },
-        orderBy: { createdAt: 'asc' },
-        select: { id: true, userId: true, status: true, createdAt: true, expiresAt: true },
-      },
-    },
-  });
+    }),
+    getLibrarySettings(),
+    currentUserId
+      ? prisma.loan.findFirst({
+          where: { userId: currentUserId, returnedAt: null, copy: { bookId } },
+          select: { id: true, issuedAt: true, dueAt: true, renewCount: true },
+        })
+      : Promise.resolve(null),
+  ]);
 
   if (!book) {
     throw new AppError(404, 'BOOK_NOT_FOUND', 'The requested book could not be found.');
@@ -326,12 +373,14 @@ export async function getBookDetail(bookId: string, currentUserId?: string) {
   return {
     id: book.id,
     isbn: book.isbn,
+    isbn10: book.isbn10,
     title: book.title,
     subtitle: book.subtitle,
     description: book.description,
     publisher: book.publisher,
     year: book.year,
     language: book.language,
+    genres: book.genres,
     coverUrl: book.coverUrl,
     replacementPrice: book.replacementPrice ? Number(book.replacementPrice) : null,
     archived: book.archived,
@@ -342,6 +391,15 @@ export async function getBookDetail(bookId: string, currentUserId?: string) {
     availableCopies,
     earliestReturnDate: availableCopies === 0 ? (openDueDates[0] ?? null) : null,
     waitingQueueCount: waitingQueue.length,
+    myActiveLoan: myActiveLoan
+      ? {
+          id: myActiveLoan.id,
+          issuedAt: myActiveLoan.issuedAt,
+          dueAt: myActiveLoan.dueAt,
+          renewCount: myActiveLoan.renewCount,
+          renewalsRemaining: Math.max(0, settings.maxRenewals - myActiveLoan.renewCount),
+        }
+      : null,
     myReservation: myReservation
       ? {
           id: myReservation.id,
@@ -350,6 +408,14 @@ export async function getBookDetail(bookId: string, currentUserId?: string) {
           queuePosition: myQueuePosition,
         }
       : null,
+    lendingRules: {
+      loanDays: settings.loanDays,
+      maxLoans: settings.maxLoans,
+      maxRenewals: settings.maxRenewals,
+      holdDays: settings.holdDays,
+      finePerDay: settings.finePerDay,
+      maxUnpaidFines: settings.maxUnpaidFines,
+    },
     copies: book.copies.map((c) => ({
       id: c.id,
       barcode: c.barcode,

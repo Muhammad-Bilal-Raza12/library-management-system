@@ -5,6 +5,7 @@ import { CopyStatus, UserRole, UserStatus } from '@prisma/client';
 import { createApp } from '../app';
 import { prisma } from '../config/prisma';
 import { runDueSoonReminders, runHoldExpiryScan, runOverdueScan } from '../jobs/scheduler';
+import { clearTestOutbox, getTestOutbox } from '../utils/email';
 
 const app = createApp();
 
@@ -33,6 +34,7 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
   });
 
   beforeEach(async () => {
+    clearTestOutbox();
     await cleanDb();
     await prisma.setting.createMany({
       data: [
@@ -364,5 +366,93 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
     expect(invCsv.status).toBe(200);
     expect(invCsv.headers['content-type']).toContain('text/csv');
     expect(invCsv.text).toContain('Copy Status,Count');
+  });
+
+  it('enforces self-borrow concurrency (last copy), duplicate block, max 5 loans, self-return, and 3-day hold email', async () => {
+    const { cat, libAgent, m1Agent, m2Agent } = await seedActors();
+
+    // Create 6 books, first with 1 copy (for race & reserve test), rest with 1 copy each
+    const bookIds: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const b = await libAgent.post('/api/books').send({
+        isbn: `97810000000${i}0`,
+        title: `Self Borrow Book ${i + 1}`,
+        language: 'English',
+        categoryId: cat.id,
+        authors: ['Test Author'],
+      });
+      expect(b.status).toBe(201);
+      const id = b.body.data.id as string;
+      bookIds.push(id);
+      await libAgent.post(`/api/books/${id}/copies`).send({
+        barcode: `SELF-${i + 1}`,
+        shelfLocation: `QA${i + 1} c.1`,
+      });
+    }
+
+    // Race test: member1 and member2 try to borrow the LAST copy of book 0 simultaneously
+    const [r1, r2] = await Promise.all([
+      m1Agent.post(`/api/books/${bookIds[0]}/borrow`),
+      m2Agent.post(`/api/books/${bookIds[0]}/borrow`),
+    ]);
+    const statuses = [r1.status, r2.status].sort();
+    expect(statuses).toEqual([201, 409]);
+
+    const winnerAgent = r1.status === 201 ? m1Agent : m2Agent;
+    const loserAgent = r1.status === 201 ? m2Agent : m1Agent;
+    const loserEmail = r1.status === 201 ? 'sana@lms.test' : 'amina@lms.test';
+    const winningLoanId = (r1.status === 201 ? r1 : r2).body.data.id as string;
+
+    // Winner cannot borrow the same book twice
+    const dupBorrow = await winnerAgent.post(`/api/books/${bookIds[0]}/borrow`);
+    expect(dupBorrow.status).toBe(409);
+    expect(dupBorrow.body.error.code).toBe('ALREADY_BORROWED');
+
+    // Loser cannot borrow when 0 copies left, so loser reserves
+    const reserveRes = await loserAgent.post('/api/reservations').send({ bookId: bookIds[0] });
+    expect(reserveRes.status).toBe(201);
+    expect(reserveRes.body.data.queuePosition).toBe(1);
+
+    // Winner borrows 4 more books (total 5 = limit), 6th must fail with LOAN_LIMIT_REACHED
+    for (let i = 1; i <= 4; i += 1) {
+      const res = await winnerAgent.post(`/api/books/${bookIds[i]}/borrow`);
+      expect(res.status).toBe(201);
+    }
+    const sixth = await winnerAgent.post(`/api/books/${bookIds[5]}/borrow`);
+    expect(sixth.status).toBe(409);
+    expect(sixth.body.error.code).toBe('LOAN_LIMIT_REACHED');
+
+    // Loser cannot return winner's loan (403)
+    const unauthorizedReturn = await loserAgent.post(`/api/loans/${winningLoanId}/return`);
+    expect(unauthorizedReturn.status).toBe(403);
+
+    // Winner self-returns book 0 -> promotes loser to 3-day ready hold and emails them!
+    clearTestOutbox();
+    const selfReturn = await winnerAgent.post(`/api/loans/${winningLoanId}/return`);
+    expect(selfReturn.status).toBe(200);
+    expect(selfReturn.body.data.heldForNextMember).toBeTruthy();
+
+    const holdEmail = getTestOutbox().find((m) => m.to === loserEmail);
+    expect(holdEmail).toBeTruthy();
+    expect(holdEmail?.subject.toLowerCase()).toContain('ready');
+    expect(holdEmail?.text).toContain('3 days');
+
+    // Check /me/loans live overdue calculation for winner
+    const otherLoanId = (await winnerAgent.get('/api/me/loans')).body.data.active[0].id as string;
+    await prisma.loan.update({
+      where: { id: otherLoanId },
+      data: { dueAt: new Date(Date.now() - 4 * 86400000) },
+    });
+    const myLoansAfter = await winnerAgent.get('/api/me/loans');
+    const overdueRow = myLoansAfter.body.data.active.find(
+      (l: { id: string }) => l.id === otherLoanId,
+    );
+    expect(overdueRow.isOverdue).toBe(true);
+    expect(overdueRow.overdueDays).toBeGreaterThanOrEqual(4);
+    expect(overdueRow.estimatedFine).toBeGreaterThanOrEqual(4);
+
+    // Loser can now borrow their held copy straight from reservation
+    const borrowHeld = await loserAgent.post(`/api/books/${bookIds[0]}/borrow`);
+    expect(borrowHeld.status).toBe(201);
   });
 });

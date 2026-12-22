@@ -11,7 +11,14 @@ export async function createReservation(userId: string, bookId: string) {
     where: { id: userId },
     include: { memberProfile: true },
   });
-  if (!user || user.status !== UserStatus.active) {
+  if (!user || !user.emailVerifiedAt) {
+    throw new AppError(
+      403,
+      'EMAIL_NOT_VERIFIED',
+      'Please verify your email address before placing a reservation.',
+    );
+  }
+  if (user.status !== UserStatus.active) {
     throw new AppError(403, 'MEMBER_SUSPENDED', 'Suspended accounts cannot place reservations.');
   }
 
