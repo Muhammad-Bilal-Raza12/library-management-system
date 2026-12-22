@@ -93,7 +93,7 @@ export default function LoginPage() {
               labelRight={
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+                  className="text-sm font-semibold text-accent hover:underline"
                 >
                   Forgot password?
                 </Link>
@@ -111,7 +111,7 @@ export default function LoginPage() {
             Need a library card?{' '}
             <Link
               href="/register"
-              className="font-semibold text-primary hover:underline dark:text-accent"
+              className="font-semibold text-accent hover:underline"
             >
               Get a library card
             </Link>

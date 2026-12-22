@@ -56,7 +56,7 @@ export function StaffShell({ children }: StaffShellProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-150 ${
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-3.5 text-sm font-semibold transition-colors duration-150 ${
                     active
                       ? 'bg-primary text-primary-ink'
                       : 'text-ink-muted hover:bg-surface-2 hover:text-ink'

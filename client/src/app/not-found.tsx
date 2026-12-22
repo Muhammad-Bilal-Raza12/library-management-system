@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <div className="mx-auto grid max-w-page grid-cols-1 items-center gap-10 px-4 py-12 md:px-8 lg:grid-cols-12">
       <div className="space-y-4 lg:col-span-6">
-        <p className="text-sm font-semibold text-primary dark:text-accent">Error 404</p>
+        <p className="text-sm font-semibold text-accent">Error 404</p>
         <h1 className="font-display text-4xl font-bold tracking-tight text-ink">
           This shelf is empty
         </h1>

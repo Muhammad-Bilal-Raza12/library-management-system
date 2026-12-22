@@ -27,8 +27,8 @@ const BOOK_PALETTE = [
   { bg: 'var(--book-4)', fg: 'var(--book-ink-4)' },
 ];
 
-const HEIGHTS = [212, 248, 224, 268, 204, 256, 236, 276, 218, 244];
-const WIDTHS = [44, 56, 40, 52, 60, 46, 50, 42, 58, 48];
+const HEIGHTS = [264, 316, 280, 336, 254, 324, 294, 344, 272, 308];
+const WIDTHS = [48, 62, 44, 58, 66, 50, 56, 46, 64, 52];
 
 function hashString(str: string): number {
   let h = 0;
@@ -39,7 +39,7 @@ function hashString(str: string): number {
 }
 
 function shortenTitle(title: string): string {
-  return title.length > 34 ? `${title.slice(0, 32).trim()}…` : title;
+  return title.length > 36 ? `${title.slice(0, 34).trim()}…` : title;
 }
 
 function lastWord(name: string): string {
@@ -58,10 +58,10 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [lastTappedId, setLastTappedId] = useState<string | null>(null);
 
-  const activeBook = books.find((b) => b.id === activeBookId) ?? null;
+  const activeBook = books.find((b) => b.id === activeBookId) ?? books[0] ?? null;
+  const activeBookSelected = books.some((b) => b.id === activeBookId);
 
   const handleBookClick = (book: ShelfBook, e: React.MouseEvent<HTMLAnchorElement>) => {
-    // On touch/coarse pointers, first tap reveals details; second tap opens book.
     if (
       typeof window !== 'undefined' &&
       window.matchMedia('(hover: none)').matches &&
@@ -78,7 +78,10 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
   if (isLoading) {
     return (
       <div className="w-full" aria-busy="true" aria-label="Loading bookshelf">
-        <div className="flex h-[300px] items-end gap-1.5 overflow-hidden px-4 md:px-8">
+        <div className="mx-auto max-w-page px-4 sm:px-6 lg:px-8">
+          <div className="h-[88px] w-full rounded-md bg-surface/60 skeleton-bar" />
+        </div>
+        <div className="mt-6 flex h-[370px] items-end gap-2 overflow-hidden px-4 sm:px-6 lg:px-8">
           {Array.from({ length: 24 }).map((_, idx) => (
             <div
               key={idx}
@@ -86,20 +89,20 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
                 height: `${HEIGHTS[idx % HEIGHTS.length]}px`,
                 width: `${WIDTHS[idx % WIDTHS.length]}px`,
               }}
-              className="skeleton-bar shrink-0 rounded-t-sm bg-surface-2"
+              className="skeleton-bar shrink-0 rounded-t-sm bg-surface"
             />
           ))}
         </div>
-        <div className="h-4 w-full bg-shelf-edge" />
+        <div className="h-5 w-full bg-shelf border-t-2 border-shelf-edge" />
       </div>
     );
   }
 
-  // Fallback when API data fails or returns empty: one large spine per category. Never invent books.
+  // Fallback when API data fails or returns empty: one large spine per real category. Never invent books.
   if (books.length === 0) {
     return (
-      <section aria-label="Library categories shelf" className="w-full">
-        <div className="no-scrollbar flex items-end gap-3 overflow-x-auto px-4 pt-8 md:flex-wrap md:justify-center md:px-8">
+      <div className="w-full">
+        <div className="no-scrollbar flex items-end gap-3 overflow-x-auto px-4 pt-10 sm:px-6 md:flex-wrap md:justify-center lg:px-8">
           {categories.map((cat, idx) => {
             const swatch = BOOK_PALETTE[idx % BOOK_PALETTE.length];
             const h = HEIGHTS[(idx * 3) % HEIGHTS.length];
@@ -112,7 +115,7 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
                   color: swatch.fg,
                   height: `${h}px`,
                 }}
-                className="book-spine flex w-16 shrink-0 flex-col items-center justify-between rounded-t-sm px-2 py-4 no-underline"
+                className="book-spine flex w-16 shrink-0 flex-col items-center justify-between rounded-t-sm px-2 py-5 no-underline"
               >
                 <span className="spine-text-vertical font-display text-sm font-bold leading-tight">
                   {cat.name}
@@ -126,26 +129,36 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
             );
           })}
         </div>
-        <div className="h-4 w-full border-t border-shelf-edge bg-shelf" />
-        <p className="mt-3 px-4 text-center text-sm text-ink-muted md:px-8">
+        <div className="h-5 w-full border-t-2 border-shelf-edge bg-shelf shadow-shelf" />
+        <p className="mt-4 px-4 text-center text-sm text-ink-muted sm:px-6 lg:px-8">
           Select a shelf spine to browse that category in the catalog.
         </p>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section aria-label="Books on the shelf" className="w-full">
-      <div className="mx-auto max-w-page px-4 md:px-8">
-        <div className="min-h-[84px] flex items-center">
-          {activeBook ? (
+    <div className="relative w-full">
+      {/* Warm brass reading-room spotlight above shelf */}
+      <div
+        aria-hidden="true"
+        className="lamp-glow pointer-events-none absolute inset-x-0 top-12 h-[340px] opacity-80"
+      />
+
+      {/* Brass preview plaque */}
+      <div className="relative mx-auto max-w-page px-4 sm:px-6 lg:px-8">
+        <div className="flex min-h-[96px] items-center">
+          {activeBook && (
             <div
               role="status"
               aria-live="polite"
-              className="flex w-full flex-col gap-3 rounded-md border border-line bg-surface px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+              className="flex w-full flex-col gap-3 rounded-lg border border-line bg-surface/90 px-5 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="truncate font-display text-lg font-bold text-ink">
+                <p className="text-xs font-semibold text-primary">
+                  {activeBookSelected ? 'Selected volume' : 'Hover, focus, or tap any spine to peek'}
+                </p>
+                <p className="mt-0.5 truncate font-display text-xl font-bold text-ink">
                   {activeBook.title}
                 </p>
                 <p className="truncate text-sm text-ink-muted">
@@ -153,9 +166,9 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
                   {activeBook.shelfLocation ? ` · Shelf ${activeBook.shelfLocation}` : ''}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-4">
+              <div className="flex shrink-0 flex-wrap items-center gap-3 sm:gap-4">
                 <span
-                  className={`inline-flex items-center rounded-sm border px-2.5 py-1 text-xs font-semibold ${
+                  className={`inline-flex items-center rounded-sm border px-3 py-1 text-xs font-semibold num-tabular ${
                     activeBook.availableCopies > 0
                       ? 'border-ok-line bg-ok-bg text-ok'
                       : 'border-warn-line bg-warn-bg text-warn'
@@ -167,28 +180,21 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
                 </span>
                 <Link
                   href={`/books/${activeBook.id}`}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline dark:text-accent"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-primary/40 bg-primary-soft px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-ink"
                 >
                   Open book
                   <ArrowRight className="h-4 w-4" weight="bold" aria-hidden="true" />
                 </Link>
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-ink-muted">
-              Hover, focus, or tap any spine to peek at the title, author, and availability.
-            </p>
           )}
         </div>
       </div>
 
-      {/* Full width physical bookshelf */}
-      <div
-        className="w-full"
-        onMouseLeave={() => setActiveBookId(null)}
-      >
-        <div className="no-scrollbar flex items-end gap-1.5 overflow-x-auto px-4 pt-10 pb-0 snap-x md:px-8">
-          <div className="mx-auto flex items-end gap-1.5">
+      {/* Full-width physical nocturnal bookshelf */}
+      <div className="relative w-full" onMouseLeave={() => setActiveBookId(null)}>
+        <div className="no-scrollbar flex items-end gap-2 overflow-x-auto px-4 pt-14 pb-0 snap-x sm:px-6 lg:px-8">
+          <div className="mx-auto flex items-end gap-2">
             {books.map((book, idx) => {
               const seed = hashString(book.id + book.title);
               const swatch = BOOK_PALETTE[(idx + (seed % 3)) % BOOK_PALETTE.length];
@@ -217,25 +223,29 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
                     height: `${height}px`,
                     width: `${width}px`,
                   }}
-                  className="book-spine snap-start relative flex shrink-0 flex-col items-center justify-between overflow-hidden rounded-t-[3px] px-1.5 py-3 no-underline"
+                  className="book-spine snap-start relative flex shrink-0 flex-col items-center justify-between overflow-hidden rounded-t-[4px] px-1.5 py-3.5 no-underline"
                 >
-                  {/* Decorative horizontal bookcloth bands */}
+                  {/* Decorative horizontal embossed bookcloth bands */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-2.5 h-[2px] bg-current opacity-25"
+                    className="pointer-events-none absolute inset-x-0 top-3 h-[2px] bg-current opacity-25"
                   />
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-11 h-[2px] bg-current opacity-25"
+                    className="pointer-events-none absolute inset-x-0 top-5 h-px bg-current opacity-20"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-12 h-[2px] bg-current opacity-25"
                   />
 
-                  <span className="spine-text-vertical mt-1 line-clamp-1 max-h-[132px] overflow-hidden font-display text-xs font-bold leading-none">
+                  <span className="spine-text-vertical mt-3 line-clamp-1 max-h-[180px] overflow-hidden font-display text-xs font-bold leading-none">
                     {shortenTitle(book.title)}
                   </span>
 
-                  <span className="flex flex-col items-center gap-1">
+                  <span className="flex flex-col items-center gap-1.5">
                     <span className="max-w-full truncate text-[10px] font-semibold opacity-90">
-                      {lastWord(author).slice(0, 6)}
+                      {lastWord(author).slice(0, 7)}
                     </span>
                     <span
                       aria-hidden="true"
@@ -249,10 +259,14 @@ export function LivingBookshelf({ books, categories, isLoading }: LivingBookshel
             })}
           </div>
         </div>
-        {/* Solid shelf ledge */}
-        <div aria-hidden="true" className="h-4 w-full border-t-2 border-shelf-edge bg-shelf" />
-        <div aria-hidden="true" className="h-2 w-full bg-surface-2" />
+
+        {/* Walnut shelf ledge with brass edge trim */}
+        <div
+          aria-hidden="true"
+          className="h-5 w-full border-t-2 border-shelf-edge bg-shelf shadow-shelf"
+        />
+        <div aria-hidden="true" className="h-3 w-full bg-bg-deep" />
       </div>
-    </section>
+    </div>
   );
 }

@@ -125,7 +125,7 @@ function CatalogContent() {
           <button
             type="button"
             onClick={clearAll}
-            className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+            className="text-sm font-semibold text-accent hover:underline"
           >
             Clear all
           </button>
@@ -140,7 +140,7 @@ function CatalogContent() {
           id="filter-availability"
           value={available}
           onChange={(e) => updateParams({ available: e.target.value || null })}
-          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
         >
           <option value="">All holdings</option>
           <option value="true">Available on shelf</option>
@@ -156,7 +156,7 @@ function CatalogContent() {
           id="filter-category"
           value={category}
           onChange={(e) => updateParams({ category: e.target.value || null })}
-          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
         >
           <option value="">All categories</option>
           {(meta?.categories ?? []).map((cat) => (
@@ -175,7 +175,7 @@ function CatalogContent() {
           id="filter-language"
           value={language}
           onChange={(e) => updateParams({ language: e.target.value || null })}
-          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
         >
           <option value="">All languages</option>
           {(meta?.languages ?? []).map((lang) => (
@@ -216,7 +216,7 @@ function CatalogContent() {
           id="filter-sort"
           value={sort}
           onChange={(e) => updateParams({ sort: e.target.value })}
-          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
         >
           <option value="title_asc">Title (A to Z)</option>
           <option value="title_desc">Title (Z to A)</option>
@@ -242,7 +242,7 @@ function CatalogContent() {
           </p>
         </div>
 
-        <div className="flex w-full gap-2 md:max-w-lg">
+        <div className="flex w-full flex-col gap-2.5 sm:flex-row md:max-w-lg">
           <form onSubmit={handleSearchSubmit} className="relative flex flex-1 items-center">
             <label htmlFor="catalog-search-input" className="sr-only">
               Search catalog
@@ -258,11 +258,11 @@ function CatalogContent() {
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder="Title, author or ISBN"
-              className="min-h-[44px] w-full rounded-md border border-line-strong bg-bg pl-9 pr-24 text-sm text-ink placeholder:text-ink-muted"
+              className="min-h-[44px] w-full rounded-md border border-line-strong bg-surface pl-9 pr-20 text-sm text-ink placeholder:text-ink-muted focus-visible:border-primary"
             />
             <button
               type="submit"
-              className="absolute right-1 inline-flex h-9 items-center rounded-sm bg-primary px-3.5 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
+              className="absolute right-1 inline-flex h-9 items-center rounded-sm bg-primary px-3 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
             >
               Search
             </button>
@@ -271,7 +271,7 @@ function CatalogContent() {
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm font-semibold text-ink hover:bg-surface lg:hidden"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface/60 px-4 text-sm font-semibold text-ink hover:bg-surface lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" weight="regular" aria-hidden="true" />
             <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
@@ -385,7 +385,7 @@ function CatalogContent() {
 
                         <Link
                           href={`/books/${book.id}`}
-                          className="font-display text-lg font-bold leading-snug text-ink hover:text-primary hover:underline dark:hover:text-accent"
+                          className="font-display text-lg font-bold leading-snug text-ink hover:text-primary hover:underline"
                         >
                           {book.title}
                         </Link>

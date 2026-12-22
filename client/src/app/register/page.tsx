@@ -141,7 +141,7 @@ export default function RegisterPage() {
             Already have a library card?{' '}
             <Link
               href="/login"
-              className="font-semibold text-primary hover:underline dark:text-accent"
+              className="font-semibold text-accent hover:underline"
             >
               Sign in
             </Link>

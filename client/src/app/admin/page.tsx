@@ -244,7 +244,7 @@ export default function AdminPage() {
             }}
             className={`min-h-[44px] shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-semibold transition-colors ${
               tab === id
-                ? 'border-primary text-ink dark:border-accent'
+                ? 'border-primary text-ink'
                 : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
@@ -456,7 +456,7 @@ export default function AdminPage() {
                       {new Date(log.at).toLocaleString('en-GB')}
                     </td>
                     <td className="py-3 pr-4 text-ink">{log.actor.name}</td>
-                    <td className="py-3 pr-4 text-xs font-semibold text-primary dark:text-accent">
+                    <td className="py-3 pr-4 text-xs font-semibold text-accent">
                       {log.action}
                     </td>
                     <td className="py-3 pr-4 text-ink-muted">{log.entity}</td>

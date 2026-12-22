@@ -84,7 +84,7 @@ export default function ReportsPage() {
             onClick={() => setTab(t.id)}
             className={`min-h-[44px] shrink-0 whitespace-nowrap border-b-2 px-3 text-sm font-semibold transition-colors ${
               tab === t.id
-                ? 'border-primary text-ink dark:border-accent'
+                ? 'border-primary text-ink'
                 : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >

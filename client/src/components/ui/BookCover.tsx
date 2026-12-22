@@ -6,7 +6,7 @@ interface BookCoverProps {
   title: string;
   authors: string[];
   coverUrl: string | null;
-  size?: 'sm' | 'md' | 'lg' | 'grid';
+  size?: 'sm' | 'md' | 'lg' | 'grid' | 'rail';
 }
 
 const SPINE_PALETTE = [
@@ -29,6 +29,7 @@ const dimensions = {
   md: 'h-36 w-24',
   lg: 'h-80 w-56',
   grid: 'aspect-[2/3] w-full',
+  rail: 'aspect-[2/3] w-full',
 };
 
 export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverProps) {
@@ -45,22 +46,28 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
         backgroundColor: style.bg,
         color: style.fg,
       }}
-      className={`relative flex shrink-0 select-none flex-col justify-between overflow-hidden rounded-sm ${
-        size === 'sm' ? 'p-2 pl-2.5' : 'p-3 pl-3.5'
+      className={`relative flex shrink-0 select-none flex-col justify-between overflow-hidden rounded-sm shadow-shelf ${
+        size === 'sm' ? 'p-2 pl-2.5' : size === 'rail' ? 'p-5 pl-6' : 'p-3.5 pl-4'
       } ${dimensions[size]}`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-black/15"
+        className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-black/20"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/20"
       />
       <div className="min-w-0">
         <p
-          className={`font-display font-semibold leading-tight break-words ${
-            size === 'lg' || size === 'grid'
-              ? 'line-clamp-5 text-lg'
-              : size === 'sm'
-                ? 'line-clamp-4 text-[11px] leading-[1.2]'
-                : 'line-clamp-4 text-xs'
+          className={`font-display font-bold leading-tight break-words ${
+            size === 'rail'
+              ? 'line-clamp-5 text-xl'
+              : size === 'lg' || size === 'grid'
+                ? 'line-clamp-5 text-lg'
+                : size === 'sm'
+                  ? 'line-clamp-4 text-[11px] leading-[1.2]'
+                  : 'line-clamp-4 text-xs'
           }`}
         >
           {title}
@@ -68,7 +75,7 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
       </div>
       <p
         className={`truncate opacity-90 ${
-          size === 'lg' || size === 'grid'
+          size === 'lg' || size === 'grid' || size === 'rail'
             ? 'text-sm font-medium'
             : size === 'sm'
               ? 'text-[10px]'
@@ -86,7 +93,7 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
           loading="lazy"
           onLoad={() => setImgState('loaded')}
           onError={() => setImgState('error')}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
             imgState === 'loaded' ? 'opacity-100' : 'opacity-0'
           }`}
         />

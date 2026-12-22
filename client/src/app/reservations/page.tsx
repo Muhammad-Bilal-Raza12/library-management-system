@@ -110,7 +110,7 @@ export default function ReservationsPage() {
               onClick={() => setShowAll(false)}
               className={`min-h-[40px] border-b-2 px-3 text-sm font-semibold transition-colors ${
                 !showAll
-                  ? 'border-primary text-ink dark:border-accent'
+                  ? 'border-primary text-ink'
                   : 'border-transparent text-ink-muted hover:text-ink'
               }`}
             >
@@ -121,7 +121,7 @@ export default function ReservationsPage() {
               onClick={() => setShowAll(true)}
               className={`min-h-[40px] border-b-2 px-3 text-sm font-semibold transition-colors ${
                 showAll
-                  ? 'border-primary text-ink dark:border-accent'
+                  ? 'border-primary text-ink'
                   : 'border-transparent text-ink-muted hover:text-ink'
               }`}
             >

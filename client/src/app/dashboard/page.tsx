@@ -226,13 +226,13 @@ export default function DashboardPage() {
         <div className="flex items-end gap-4 sm:ml-auto">
           <Link
             href="/fines"
-            className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+            className="text-sm font-semibold text-accent hover:underline"
           >
             View fines
           </Link>
           <Link
             href="/reservations"
-            className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+            className="text-sm font-semibold text-accent hover:underline"
           >
             View reservations
           </Link>
@@ -283,7 +283,7 @@ export default function DashboardPage() {
                       </div>
                       <Link
                         href={`/books/${loan.book.id}`}
-                        className="mt-1.5 block font-display text-xl font-bold text-ink hover:text-primary hover:underline dark:hover:text-accent"
+                        className="mt-1.5 block font-display text-xl font-bold text-ink hover:text-primary hover:underline"
                       >
                         {loan.book.title}
                       </Link>

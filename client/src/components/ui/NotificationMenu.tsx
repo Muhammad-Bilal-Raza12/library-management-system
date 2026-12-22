@@ -67,11 +67,11 @@ export function NotificationMenu() {
         onClick={() => setOpen((p) => !p)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-surface"
+        className="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-surface"
       >
         <Bell className="h-5 w-5" weight="regular" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-ink num-tabular">
+          <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-ink num-tabular">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -81,7 +81,7 @@ export function NotificationMenu() {
         <div
           role="region"
           aria-label="Recent notifications"
-          className="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-md border border-line bg-bg shadow-pop z-50"
+          className="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-md border border-line bg-surface shadow-pop z-50"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <span className="font-display text-sm font-semibold text-ink">Notices</span>

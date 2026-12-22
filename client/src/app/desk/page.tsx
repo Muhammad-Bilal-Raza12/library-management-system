@@ -233,7 +233,7 @@ export default function CirculationDeskPage() {
             onClick={() => setMode('issue')}
             className={`inline-flex min-h-[40px] items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors ${
               mode === 'issue'
-                ? 'border-primary text-ink dark:border-accent'
+                ? 'border-primary text-ink'
                 : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
@@ -245,7 +245,7 @@ export default function CirculationDeskPage() {
             onClick={() => setMode('return')}
             className={`inline-flex min-h-[40px] items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors ${
               mode === 'return'
-                ? 'border-primary text-ink dark:border-accent'
+                ? 'border-primary text-ink'
                 : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
