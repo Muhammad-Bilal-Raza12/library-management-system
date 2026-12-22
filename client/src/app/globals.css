@@ -8,76 +8,76 @@
 
   /* ======================================================================
      LAYER 1: Core Colors (raw palettes, 10+ shades each, 00..1000)
-     Brand primary: Library Forest (#1B4332, saturation ~43% < 80%)
-     Brand accent: Terracotta Ochre (#9A4E24, saturation ~62% < 80%)
+     Brand primary: Oxford Cobalt (#1E3A5F, saturation 52.0% < 80%)
+     Brand accent: Burnished Brass (#8A5A1A, saturation 68.3% < 80%)
      ====================================================================== */
 
-  /* Primary (Library Forest Green) */
-  --core-primary-00: #f6faf8;
-  --core-primary-50: #edf5f1;
-  --core-primary-100: #dfece5;
-  --core-primary-150: #d1e3d9;
-  --core-primary-200: #b7d3c4;
-  --core-primary-300: #8ecaa8;
-  --core-primary-350: #7ecba3;
-  --core-primary-400: #6cc094;
-  --core-primary-450: #3d8563;
-  --core-primary-500: #1b4332;
-  --core-primary-600: #245a43;
-  --core-primary-700: #173b2c;
-  --core-primary-800: #143326;
-  --core-primary-850: #10281e;
-  --core-primary-900: #0c1f17;
-  --core-primary-950: #081610;
-  --core-primary-1000: #040b08;
+  /* Primary (Oxford Cobalt) */
+  --core-primary-00: #f4f7fb;
+  --core-primary-50: #ebf1f8;
+  --core-primary-100: #dbe6f2;
+  --core-primary-150: #c7d9ec;
+  --core-primary-200: #abc4df;
+  --core-primary-300: #8bb4e0;
+  --core-primary-350: #8bb4e0;
+  --core-primary-400: #7ca9dc;
+  --core-primary-450: #4c7bb3;
+  --core-primary-500: #1e3a5f;
+  --core-primary-600: #2b5282;
+  --core-primary-700: #1a3354;
+  --core-primary-800: #162b47;
+  --core-primary-850: #12233a;
+  --core-primary-900: #142233;
+  --core-primary-950: #0c1724;
+  --core-primary-1000: #060b12;
 
-  /* Secondary (Archival Moss Sage) */
-  --core-secondary-00: #f5f7f5;
-  --core-secondary-50: #eaefeb;
-  --core-secondary-100: #dae3dc;
-  --core-secondary-150: #cbd6ce;
-  --core-secondary-200: #b4c4b8;
-  --core-secondary-300: #91a797;
-  --core-secondary-400: #6b8572;
-  --core-secondary-500: #4c6352;
-  --core-secondary-600: #3c4f41;
-  --core-secondary-700: #2e3e33;
-  --core-secondary-800: #233027;
-  --core-secondary-850: #1b251e;
-  --core-secondary-900: #141c17;
-  --core-secondary-950: #0d130f;
-  --core-secondary-1000: #070a08;
+  /* Secondary (Slate Blue-Gray) */
+  --core-secondary-00: #f5f6f8;
+  --core-secondary-50: #eceff3;
+  --core-secondary-100: #dde2e9;
+  --core-secondary-150: #cdd4df;
+  --core-secondary-200: #b5bfd0;
+  --core-secondary-300: #93a1b7;
+  --core-secondary-400: #6f809b;
+  --core-secondary-500: #51627c;
+  --core-secondary-600: #404e64;
+  --core-secondary-700: #313d4f;
+  --core-secondary-800: #252e3c;
+  --core-secondary-850: #1c232e;
+  --core-secondary-900: #141922;
+  --core-secondary-950: #0d1016;
+  --core-secondary-1000: #07080b;
 
-  /* Accent (Terracotta Ochre) */
-  --core-accent-00: #fcf7f4;
-  --core-accent-50: #f7ece4;
-  --core-accent-100: #f1ddcf;
-  --core-accent-150: #e9cbb6;
-  --core-accent-200: #e5a077;
-  --core-accent-300: #cf8357;
-  --core-accent-400: #b56539;
-  --core-accent-500: #9a4e24;
-  --core-accent-600: #87431e;
-  --core-accent-700: #723718;
-  --core-accent-800: #592b12;
-  --core-accent-850: #47220e;
-  --core-accent-900: #36190a;
-  --core-accent-950: #241006;
-  --core-accent-1000: #120803;
+  /* Accent (Burnished Brass) */
+  --core-accent-00: #fcf9f4;
+  --core-accent-50: #f8f0e2;
+  --core-accent-100: #f1e0c4;
+  --core-accent-150: #ead0a4;
+  --core-accent-200: #e3b873;
+  --core-accent-300: #d19d4b;
+  --core-accent-400: #b67d2d;
+  --core-accent-500: #8a5a1a;
+  --core-accent-600: #7c4f16;
+  --core-accent-700: #6b4312;
+  --core-accent-800: #54340e;
+  --core-accent-850: #42290a;
+  --core-accent-900: #2d1e0a;
+  --core-accent-950: #1f1406;
+  --core-accent-1000: #100a03;
 
   /* Grayscale (anchored to allowed dark surfaces: #000000, #181818, #1F1F1F, #272727, #313131) */
   --core-grayscale-00: #ffffff;
-  --core-grayscale-50: #f8f6f1;
-  --core-grayscale-100: #f1ede4;
-  --core-grayscale-150: #e7e1d5;
-  --core-grayscale-200: #d4d1ca;
-  --core-grayscale-250: #c5c0b6;
-  --core-grayscale-300: #a8a49b;
+  --core-grayscale-50: #f6f7f9;
+  --core-grayscale-100: #eef0f4;
+  --core-grayscale-150: #e2e5ea;
+  --core-grayscale-200: #d0d4dc;
+  --core-grayscale-250: #bcc2cc;
+  --core-grayscale-300: #a0a6b2;
   --core-grayscale-400: #9b9b9b;
-  --core-grayscale-450: #8a847a;
-  --core-grayscale-500: #736e66;
-  --core-grayscale-600: #635f58;
-  --core-grayscale-700: #4a463f;
+  --core-grayscale-450: #818794;
+  --core-grayscale-500: #6e737e;
+  --core-grayscale-600: #5a606d;
+  --core-grayscale-700: #424752;
   --core-grayscale-750: #313131;
   --core-grayscale-800: #272727;
   --core-grayscale-850: #1f1f1f;
@@ -150,8 +150,8 @@
   --core-grayscale-alpha-dark-80: rgba(0, 0, 0, 0.84);
   --core-hero-grad-light-end: #666666;
 
-  --core-surface-nav-light: rgba(255, 255, 255, 0.84);
-  --core-surface-drawer-light: rgba(248, 246, 241, 0.96);
+  --core-surface-nav-light: rgba(255, 255, 255, 0.86);
+  --core-surface-drawer-light: rgba(246, 247, 249, 0.96);
   --core-surface-nav-dark: rgba(24, 24, 24, 0.84);
   --core-surface-drawer-dark: rgba(24, 24, 24, 0.96);
 
