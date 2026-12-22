@@ -3,9 +3,25 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ArrowRight, Clock, BookMarked } from 'lucide-react';
+import { ArrowRight, BookmarkSimple, Clock, MagnifyingGlass } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
+import { Reveal } from '@/components/ui/Reveal';
 import { useAuth } from '@/components/providers';
+
+const QUICK_SHELVES = [
+  'Computer Science',
+  'World Literature',
+  'South Asian History',
+  'Physics & Astronomy',
+];
+
+const BORROWING_POLICY = [
+  { label: 'Loan period', value: '14 days' },
+  { label: 'Active loan limit', value: '5 items' },
+  { label: 'Renewals allowed', value: '2 per loan' },
+  { label: 'Reservation hold window', value: '3 days' },
+  { label: 'Overdue fine', value: '$1.00 / day' },
+];
 
 export default function HomePage() {
   const router = useRouter();
@@ -19,29 +35,28 @@ export default function HomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8 md:py-12">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        {/* Left primary column: Catalog search & direct actions */}
+    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-16">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        {/* Left primary column: Catalog search and direct actions */}
         <section className="lg:col-span-8">
-          <p className="font-mono text-xs uppercase tracking-wider text-brand-accent">
-            Public Catalog &amp; Circulation
-          </p>
-          <h1 className="mt-2 font-serif text-2xl font-semibold text-ink-primary">
-            Search the Alder &amp; Oak collection
+          <h1 className="heading-1 hero-heading-gradient max-w-hero">
+            Search the Alder &amp; Oak
+            <br />
+            library collection
           </h1>
-          <p className="mt-3 max-w-2xl text-base text-ink-secondary">
+          <p className="mt-4 max-w-hero body-3 text-txt-secondary">
             Look up titles, authors, ISBNs, or subjects to check live shelf availability, call
             numbers, and expected return dates across all stacks.
           </p>
 
-          <form onSubmit={handleSearch} className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <form onSubmit={handleSearch} className="mt-8 flex max-w-hero flex-col gap-3 sm:flex-row">
             <label htmlFor="home-catalog-search" className="sr-only">
               Search by title, author, ISBN, or subject
             </label>
             <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                strokeWidth={1.75}
+              <MagnifyingGlass
+                className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ico-subtle"
+                weight="regular"
                 aria-hidden="true"
               />
               <input
@@ -49,8 +64,8 @@ export default function HomePage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Title, author, ISBN, or shelf subject (e.g. Kleppmann, Iqbal, 9780262046305)"
-                className="min-h-[48px] w-full rounded-md border border-border-default bg-bg-surface pl-10 pr-4 text-base text-ink-primary placeholder:text-ink-muted focus:border-brand-primary focus:outline-none focus:shadow-focus"
+                placeholder="Title, author, ISBN, or subject (e.g. Kleppmann, Iqbal, 9780262046305)"
+                className="min-h-[48px] w-full rounded-lg border border-line-secondary bg-surface-primary pl-10 pr-4 body-3 text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               />
             </div>
             <Button type="submit" size="lg">
@@ -58,100 +73,91 @@ export default function HomePage() {
             </Button>
           </form>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
-            <span className="text-ink-muted">Browse by shelf:</span>
-            {['Computer Science', 'World Literature', 'South Asian History', 'Physics & Astronomy'].map(
-              (cat) => (
-                <Link
-                  key={cat}
-                  href={`/catalog?category=${encodeURIComponent(cat)}`}
-                  className="inline-flex min-h-[44px] items-center rounded-sm border border-border-subtle bg-bg-surface px-3 text-ink-primary hover:border-border-strong hover:bg-bg-subtle"
-                >
-                  {cat}
-                </Link>
-              ),
-            )}
+          <div className="mt-8 flex flex-wrap items-center gap-2">
+            <span className="mr-1 caption-1 text-txt-tertiary">Browse by shelf</span>
+            {QUICK_SHELVES.map((cat) => (
+              <Link
+                key={cat}
+                href={`/catalog?category=${encodeURIComponent(cat)}`}
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-line-primary bg-surface-primary px-3 body-5 text-txt-primary transition-[background-color,border-color,transform] duration-300 ease-curve hover:border-line-secondary hover:bg-surface-secondary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+              >
+                {cat}
+              </Link>
+            ))}
           </div>
         </section>
 
-        {/* Right asymmetric utility column: Borrowing rules & direct role entry */}
-        <aside className="space-y-6 lg:col-span-4 lg:border-l lg:border-border-subtle lg:pl-8">
-          <div className="rounded-md border border-border-subtle bg-bg-surface p-5 shadow-card">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-              <Clock className="h-4 w-4 text-brand-primary" strokeWidth={1.75} aria-hidden="true" />
-              <span>Standard Borrowing Policy</span>
+        {/* Right utility column: Borrowing rules and role entry */}
+        <aside className="space-y-6 lg:col-span-4">
+          <Reveal>
+            <div className="surface-card p-6 shadow-card">
+              <div className="flex items-center gap-2 title-3 text-txt-primary">
+                <Clock className="h-5 w-5 text-ico-info" weight="regular" aria-hidden="true" />
+                <h2>Standard borrowing policy</h2>
+              </div>
+              <dl className="mt-4">
+                {BORROWING_POLICY.map((row, idx) => (
+                  <React.Fragment key={row.label}>
+                    {idx > 0 && <div className="divider-h" />}
+                    <div className="flex items-center justify-between py-3 body-6">
+                      <dt className="text-txt-secondary">{row.label}</dt>
+                      <dd className="data-mono font-medium text-txt-primary">{row.value}</dd>
+                    </div>
+                  </React.Fragment>
+                ))}
+              </dl>
             </div>
-            <dl className="mt-4 divide-y divide-border-subtle text-sm">
-              <div className="flex justify-between py-2">
-                <dt className="text-ink-secondary">Loan period</dt>
-                <dd className="font-mono font-medium text-ink-primary">14 days</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-ink-secondary">Active loan limit</dt>
-                <dd className="font-mono font-medium text-ink-primary">5 items</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-ink-secondary">Renewals allowed</dt>
-                <dd className="font-mono font-medium text-ink-primary">2 per loan</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-ink-secondary">Reservation hold window</dt>
-                <dd className="font-mono font-medium text-ink-primary">3 days</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-ink-secondary">Overdue fine</dt>
-                <dd className="font-mono font-medium text-ink-primary">$1.00 / day</dd>
-              </div>
-            </dl>
-          </div>
+          </Reveal>
 
-          <div className="rounded-md border border-border-subtle bg-bg-subtle p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-              <BookMarked
-                className="h-4 w-4 text-brand-accent"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>{user ? `Signed in as ${user.name}` : 'Member & Staff Access'}</span>
-            </div>
-            <p className="mt-2 text-sm text-ink-secondary">
-              {user
-                ? 'View your due dates, renew eligible items, or manage reservations from your account.'
-                : 'Sign in with your library card to renew loans, place holds on checked-out titles, and check fine balances.'}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              {user ? (
-                <Link
-                  href={
-                    user.role === 'librarian' || user.role === 'admin' ? '/desk' : '/dashboard'
-                  }
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand-primary px-4 text-sm font-medium text-ink-inverse hover:bg-brand-primaryHover"
-                >
-                  <span>
-                    {user.role === 'librarian' || user.role === 'admin'
-                      ? 'Open Circulation Desk'
-                      : 'View My Loans'}
-                  </span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-              ) : (
-                <>
+          <Reveal delayMs={120}>
+            <div className="rounded-2xl border border-line-primary bg-surface-secondary p-6">
+              <div className="flex items-center gap-2 title-3 text-txt-primary">
+                <BookmarkSimple
+                  className="h-5 w-5 text-ico-accent"
+                  weight="regular"
+                  aria-hidden="true"
+                />
+                <h2>{user ? `Signed in as ${user.name}` : 'Member and staff access'}</h2>
+              </div>
+              <p className="mt-2 body-6 text-txt-secondary">
+                {user
+                  ? 'View your due dates, renew eligible items, or manage reservations from your account.'
+                  : 'Sign in with your library card to renew loans, place holds on checked out titles, and check fine balances.'}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {user ? (
                   <Link
-                    href="/login"
-                    className="inline-flex min-h-[44px] items-center rounded-md bg-brand-primary px-4 text-sm font-medium text-ink-inverse hover:bg-brand-primaryHover"
+                    href={
+                      user.role === 'librarian' || user.role === 'admin' ? '/desk' : '/dashboard'
+                    }
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                   >
-                    Sign in
+                    <span>
+                      {user.role === 'librarian' || user.role === 'admin'
+                        ? 'Open Circulation Desk'
+                        : 'View My Loans'}
+                    </span>
+                    <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
                   </Link>
-                  <Link
-                    href="/register"
-                    className="inline-flex min-h-[44px] items-center rounded-md border border-border-default bg-bg-surface px-4 text-sm font-medium text-ink-primary hover:bg-bg-muted"
-                  >
-                    Register for a card
-                  </Link>
-                </>
-              )}
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      className="inline-flex min-h-[44px] items-center rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                    >
+                      Sign in
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="inline-flex min-h-[44px] items-center rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-md text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-tertiary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                    >
+                      Register for a card
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          </Reveal>
         </aside>
       </div>
     </div>

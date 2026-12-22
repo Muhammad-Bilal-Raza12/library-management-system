@@ -1,5 +1,7 @@
+'use client';
+
 import React from 'react';
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { CheckCircle, Info, Warning, WarningCircle } from '@phosphor-icons/react';
 
 interface AlertProps {
   tone: 'error' | 'success' | 'warning' | 'info';
@@ -8,23 +10,42 @@ interface AlertProps {
 }
 
 const styles = {
-  error: 'bg-status-overdue-bg border-status-overdue-border text-status-overdue-fg',
-  success: 'bg-status-available-bg border-status-available-border text-status-available-fg',
-  warning: 'bg-status-dueSoon-bg border-status-dueSoon-border text-status-dueSoon-fg',
-  info: 'bg-bg-subtle border-border-default text-ink-primary',
+  error: 'bg-surface-error-subtle border-line-error text-txt-error',
+  success: 'bg-surface-success-subtle border-line-success text-txt-success',
+  warning: 'bg-surface-warning-subtle border-line-warning text-txt-warning',
+  info: 'bg-surface-info-subtle border-line-action-primary text-txt-info',
+};
+
+const iconColors = {
+  error: 'text-ico-error',
+  success: 'text-ico-success',
+  warning: 'text-ico-warning',
+  info: 'text-ico-info',
 };
 
 export function Alert({ tone, title, children }: AlertProps) {
-  const Icon = tone === 'success' ? CheckCircle2 : tone === 'info' ? Info : AlertCircle;
+  const Icon =
+    tone === 'success'
+      ? CheckCircle
+      : tone === 'warning'
+        ? Warning
+        : tone === 'info'
+          ? Info
+          : WarningCircle;
+
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-3 rounded-md border p-4 text-sm ${styles[tone]}`}
+      className={`flex items-start gap-3 rounded-xl border p-4 body-6 ${styles[tone]}`}
     >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-      <div className="space-y-1">
-        {title && <p className="font-semibold">{title}</p>}
-        <div>{children}</div>
+      <Icon
+        className={`mt-0.5 h-5 w-5 shrink-0 ${iconColors[tone]}`}
+        weight="regular"
+        aria-hidden="true"
+      />
+      <div className="min-w-0 space-y-1">
+        {title && <p className="body-4">{title}</p>}
+        <div className="text-txt-primary">{children}</div>
       </div>
     </div>
   );

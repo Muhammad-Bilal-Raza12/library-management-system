@@ -4,12 +4,19 @@ import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Search, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Books,
+  CaretLeft,
+  CaretRight,
+  MagnifyingGlass,
+  SlidersHorizontal,
+} from '@phosphor-icons/react';
 import { apiRequest } from '@/lib/api';
 import { BookCover } from '@/components/ui/BookCover';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { PageHeaderSkeleton, SkeletonBlock } from '@/components/ui/Skeleton';
 
 interface CatalogBook {
   id: string;
@@ -89,12 +96,14 @@ function CatalogContent() {
     updateParams({ q: qInput.trim() || null });
   };
 
+  const hasActiveFilters = Boolean(q || category || available || language || yearFrom || yearTo);
+
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
-      <div className="flex flex-col gap-4 border-b border-border-subtle pb-6 md:flex-row md:items-end md:justify-between">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-serif text-xl font-semibold text-ink-primary">Library Catalog</h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <h1 className="heading-3 text-txt-primary">Library Catalog</h1>
+          <p className="mt-1 body-6 text-txt-secondary">
             {pagination
               ? `Showing ${books.length} of ${pagination.total} cataloged ${pagination.total === 1 ? 'title' : 'titles'}.`
               : 'Search holdings by title, author, ISBN, or subject.'}
@@ -106,9 +115,9 @@ function CatalogContent() {
             Search catalog
           </label>
           <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              strokeWidth={1.75}
+            <MagnifyingGlass
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ico-subtle"
+              weight="regular"
               aria-hidden="true"
             />
             <input
@@ -117,7 +126,7 @@ function CatalogContent() {
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               placeholder="Title, author, ISBN, or category"
-              className="min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface pl-9 pr-3 text-sm text-ink-primary placeholder:text-ink-muted focus:border-brand-primary focus:outline-none focus:shadow-focus"
+              className="min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary pl-10 pr-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
             />
           </div>
           <Button type="submit" size="sm">
@@ -126,73 +135,77 @@ function CatalogContent() {
         </form>
       </div>
 
+      <div className="divider-h" />
+
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Sticky 260px side filter rail */}
+        {/* Sticky filter rail */}
         <aside aria-label="Catalog filters" className="lg:col-span-3">
-          <div className="sticky top-20 space-y-5 rounded-md border border-border-subtle bg-bg-surface p-4">
-            <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-primary">
-                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <div className="surface-card sticky top-24 space-y-4 p-4">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-2 title-4 text-txt-primary">
+                <SlidersHorizontal className="h-4 w-4" weight="regular" aria-hidden="true" />
                 Filters
               </span>
-              {(q || category || available || language || yearFrom || yearTo) && (
+              {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={() => {
                     setQInput('');
                     router.push('/catalog');
                   }}
-                  className="text-xs font-medium text-brand-primary hover:underline"
+                  className="inline-flex min-h-[44px] items-center caption-3 text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                 >
                   Clear all
                 </button>
               )}
             </div>
 
+            <div className="divider-h" />
+
             <div>
-              <label htmlFor="filter-availability" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              <label htmlFor="filter-availability" className="block caption-3 uppercase text-txt-tertiary">
                 Availability
               </label>
               <select
                 id="filter-availability"
                 value={available}
                 onChange={(e) => updateParams({ available: e.target.value || null })}
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-3 text-sm text-ink-primary"
+                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 <option value="">All holdings</option>
                 <option value="true">Available on shelf now</option>
-                <option value="false">Checked out / Waitlist</option>
+                <option value="false">Checked out or waitlist</option>
               </select>
             </div>
 
             <div>
-              <label htmlFor="filter-category" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Subject / Category
+              <label htmlFor="filter-category" className="block caption-3 uppercase text-txt-tertiary">
+                Subject and category
               </label>
               <select
                 id="filter-category"
                 value={category}
                 onChange={(e) => updateParams({ category: e.target.value || null })}
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-3 text-sm text-ink-primary"
+                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 <option value="">All categories</option>
                 {(meta?.categories ?? []).map((cat) => (
                   <option key={cat.id} value={cat.name}>
-                    {cat.parentName ? `${cat.parentName} — ${cat.name}` : cat.name}
+                    {cat.parentName ? `${cat.parentName} / ${cat.name}` : cat.name}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="filter-language" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              <label htmlFor="filter-language" className="block caption-3 uppercase text-txt-tertiary">
                 Language
               </label>
               <select
                 id="filter-language"
                 value={language}
                 onChange={(e) => updateParams({ language: e.target.value || null })}
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-3 text-sm text-ink-primary"
+                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 <option value="">All languages</option>
                 {(meta?.languages ?? []).map((lang) => (
@@ -204,17 +217,17 @@ function CatalogContent() {
             </div>
 
             <div>
-              <span className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Publication Year
+              <span className="block caption-3 uppercase text-txt-tertiary">
+                Publication year
               </span>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 <input
                   type="number"
                   aria-label="Published from year"
                   placeholder="From"
                   value={yearFrom}
                   onChange={(e) => updateParams({ yearFrom: e.target.value || null })}
-                  className="min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-2.5 text-sm text-ink-primary"
+                  className="min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                 />
                 <input
                   type="number"
@@ -222,23 +235,23 @@ function CatalogContent() {
                   placeholder="To"
                   value={yearTo}
                   onChange={(e) => updateParams({ yearTo: e.target.value || null })}
-                  className="min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-2.5 text-sm text-ink-primary"
+                  className="min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="filter-sort" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              <label htmlFor="filter-sort" className="block caption-3 uppercase text-txt-tertiary">
                 Sort by
               </label>
               <select
                 id="filter-sort"
                 value={sort}
                 onChange={(e) => updateParams({ sort: e.target.value })}
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-3 text-sm text-ink-primary"
+                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
-                <option value="title_asc">Title (A–Z)</option>
-                <option value="title_desc">Title (Z–A)</option>
+                <option value="title_asc">Title (A to Z)</option>
+                <option value="title_desc">Title (Z to A)</option>
                 <option value="year_desc">Publication year (newest)</option>
                 <option value="year_asc">Publication year (oldest)</option>
                 <option value="newest">Recently cataloged</option>
@@ -247,40 +260,41 @@ function CatalogContent() {
           </div>
         </aside>
 
-        {/* Dense scannable results list */}
+        {/* Results list */}
         <section aria-label="Catalog results" className="lg:col-span-9">
           {isLoading ? (
-            <div className="space-y-3" aria-busy="true">
+            <div className="surface-card overflow-hidden p-2" aria-busy="true" aria-label="Loading catalog results">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="flex gap-4 rounded-md border border-border-subtle bg-bg-surface p-4"
-                >
-                  <div className="h-24 w-16 shrink-0 rounded-sm bg-bg-muted" />
-                  <div className="flex-1 space-y-2.5">
-                    <div className="h-5 w-2/3 rounded-sm bg-bg-muted" />
-                    <div className="h-4 w-1/3 rounded-sm bg-bg-subtle" />
-                    <div className="h-4 w-1/2 rounded-sm bg-bg-subtle" />
+                <React.Fragment key={idx}>
+                  {idx > 0 && <div className="divider-h" />}
+                  <div className="flex gap-4 p-4">
+                    <SkeletonBlock className="h-24 w-16 shrink-0 rounded-lg" />
+                    <div className="flex-1 space-y-3 py-1">
+                      <SkeletonBlock className="h-6 w-2/3" />
+                      <SkeletonBlock className="h-4 w-1/3" />
+                      <SkeletonBlock className="h-4 w-1/2" />
+                    </div>
                   </div>
-                </div>
+                </React.Fragment>
               ))}
             </div>
           ) : isError ? (
             <Alert tone="error" title="Could not load the catalog">
-              {error instanceof Error ? error.message : 'Please check your connection and retry.'}
+              {error instanceof Error ? error.message : 'Check your connection and try again.'}
             </Alert>
           ) : books.length === 0 ? (
-            <div className="rounded-md border border-border-subtle bg-bg-surface p-8">
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                No matching titles found
-              </h2>
-              <p className="mt-1 text-sm text-ink-secondary">
+            <div className="surface-card flex flex-col items-start gap-3 p-8">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
+                <Books className="h-5 w-5" weight="regular" aria-hidden="true" />
+              </span>
+              <h2 className="heading-6 text-txt-primary">No matching titles found</h2>
+              <p className="body-6 text-txt-secondary">
                 Try broadening your search terms or clearing one of the active filters.
               </p>
               <Button
-                variant="outline"
+                variant="tertiary"
                 size="sm"
-                className="mt-4"
+                className="mt-2"
                 onClick={() => {
                   setQInput('');
                   router.push('/catalog');
@@ -291,90 +305,93 @@ function CatalogContent() {
             </div>
           ) : (
             <>
-              <div className="divide-y divide-border-subtle rounded-md border border-border-subtle bg-bg-surface">
-                {books.map((book) => {
+              <div className="surface-card overflow-hidden p-2">
+                {books.map((book, idx) => {
                   const authorNames = book.authors.map((a) => a.name);
                   const isAvailable = book.availableCopies > 0;
                   return (
-                    <article
-                      key={book.id}
-                      className="flex flex-col gap-4 p-4 transition-colors duration-fast hover:bg-bg-subtle sm:flex-row sm:items-start"
-                    >
-                      <Link href={`/books/${book.id}`} className="shrink-0">
-                        <BookCover
-                          title={book.title}
-                          authors={authorNames}
-                          coverUrl={book.coverUrl}
-                          size="sm"
-                        />
-                      </Link>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <Link
-                            href={`/books/${book.id}`}
-                            className="font-serif text-lg font-semibold text-ink-primary hover:text-brand-primary hover:underline"
-                          >
-                            {book.title}
-                          </Link>
-                          <StatusChip
-                            tone={isAvailable ? 'available' : 'dueSoon'}
-                            label={
-                              isAvailable
-                                ? `${book.availableCopies} of ${book.totalCopies} available`
-                                : 'All copies out'
-                            }
+                    <React.Fragment key={book.id}>
+                      {idx > 0 && <div className="divider-h my-1" />}
+                      <article className="flex flex-col gap-4 rounded-lg p-3 transition-colors duration-300 ease-curve hover:bg-surface-primary-hover sm:flex-row sm:items-start">
+                        <Link
+                          href={`/books/${book.id}`}
+                          className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                        >
+                          <BookCover
+                            title={book.title}
+                            authors={authorNames}
+                            coverUrl={book.coverUrl}
+                            size="sm"
                           />
-                        </div>
+                        </Link>
 
-                        <p className="mt-1 text-sm text-ink-secondary">
-                          {authorNames.join(', ') || 'Unknown author'}
-                        </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <Link
+                              href={`/books/${book.id}`}
+                              className="title-2 text-txt-primary transition-colors duration-300 ease-curve hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                            >
+                              {book.title}
+                            </Link>
+                            <StatusChip
+                              tone={isAvailable ? 'available' : 'dueSoon'}
+                              label={
+                                isAvailable
+                                  ? `${book.availableCopies} of ${book.totalCopies} available`
+                                  : 'All copies out'
+                              }
+                            />
+                          </div>
 
-                        <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-muted">
-                          <div>
-                            <dt className="sr-only">Category</dt>
-                            <dd className="font-medium text-ink-secondary">{book.category.name}</dd>
-                          </div>
-                          {book.year && (
-                            <div>
-                              <dt className="sr-only">Year</dt>
-                              <dd>{book.year}</dd>
-                            </div>
-                          )}
-                          <div>
-                            <dt className="sr-only">Language</dt>
-                            <dd>{book.language}</dd>
-                          </div>
-                          <div>
-                            <dt className="inline">ISBN </dt>
-                            <dd className="inline font-mono">{book.isbn}</dd>
-                          </div>
-                          {book.shelfLocation && (
-                            <div>
-                              <dt className="inline">Shelf </dt>
-                              <dd className="inline font-mono text-ink-primary">
-                                {book.shelfLocation}
-                              </dd>
-                            </div>
-                          )}
-                        </dl>
-
-                        {!isAvailable && book.earliestReturnDate && (
-                          <p className="mt-2 text-xs text-status-dueSoon-fg">
-                            Earliest expected return:{' '}
-                            {new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
-                              weekday: 'short',
-                              day: 'numeric',
-                              month: 'short',
-                            })}
-                            {book.activeReservationsCount > 0
-                              ? ` · ${book.activeReservationsCount} waiting in queue`
-                              : ''}
+                          <p className="mt-1 body-6 text-txt-secondary">
+                            {authorNames.join(', ') || 'Unknown author'}
                           </p>
-                        )}
-                      </div>
-                    </article>
+
+                          <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 caption-5 text-txt-tertiary">
+                            <div>
+                              <dt className="sr-only">Category</dt>
+                              <dd className="caption-4 text-txt-secondary">{book.category.name}</dd>
+                            </div>
+                            {book.year && (
+                              <div>
+                                <dt className="sr-only">Year</dt>
+                                <dd className="data-mono">{book.year}</dd>
+                              </div>
+                            )}
+                            <div>
+                              <dt className="sr-only">Language</dt>
+                              <dd>{book.language}</dd>
+                            </div>
+                            <div>
+                              <dt className="inline">ISBN </dt>
+                              <dd className="inline data-mono">{book.isbn}</dd>
+                            </div>
+                            {book.shelfLocation && (
+                              <div>
+                                <dt className="inline">Shelf </dt>
+                                <dd className="inline data-mono text-txt-primary">
+                                  {book.shelfLocation}
+                                </dd>
+                              </div>
+                            )}
+                          </dl>
+
+                          {!isAvailable && book.earliestReturnDate && (
+                            <p className="mt-2 caption-4 text-txt-warning">
+                              Earliest expected return{' '}
+                              {new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short',
+                              })}
+                              {book.activeReservationsCount > 0
+                                ? ` · ${book.activeReservationsCount} waiting in queue`
+                                : ''}
+                            </p>
+                          )}
+                        </div>
+                      </article>
+                    </React.Fragment>
                   );
                 })}
               </div>
@@ -382,29 +399,29 @@ function CatalogContent() {
               {pagination && pagination.totalPages > 1 && (
                 <nav
                   aria-label="Catalog pagination"
-                  className="mt-6 flex items-center justify-between"
+                  className="mt-6 flex flex-wrap items-center justify-between gap-4"
                 >
-                  <p className="text-sm text-ink-secondary">
+                  <p className="body-6 text-txt-secondary data-mono">
                     Page {pagination.page} of {pagination.totalPages}
                   </p>
                   <div className="flex gap-2">
                     <Button
-                      variant="outline"
+                      variant="tertiary"
                       size="sm"
                       disabled={pagination.page <= 1}
                       onClick={() => updateParams({ page: String(pagination.page - 1) })}
                     >
-                      <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <CaretLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
                       Previous
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="tertiary"
                       size="sm"
                       disabled={pagination.page >= pagination.totalPages}
                       onClick={() => updateParams({ page: String(pagination.page + 1) })}
                     >
                       Next
-                      <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <CaretRight className="h-4 w-4" weight="regular" aria-hidden="true" />
                     </Button>
                   </div>
                 </nav>
@@ -421,8 +438,8 @@ export default function CatalogPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-          <p className="text-sm text-ink-muted">Loading library catalog...</p>
+        <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+          <PageHeaderSkeleton />
         </div>
       }
     >

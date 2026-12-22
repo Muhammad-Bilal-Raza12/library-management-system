@@ -4,13 +4,14 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BookmarkPlus, MapPin } from 'lucide-react';
+import { ArrowLeft, BookmarkSimple, MapPin } from '@phosphor-icons/react';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { useAuth } from '@/components/providers';
 import { BookCover } from '@/components/ui/BookCover';
 import { StatusChip, StatusTone } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { PageHeaderSkeleton } from '@/components/ui/Skeleton';
 
 interface BookDetail {
   id: string;
@@ -103,18 +104,25 @@ export default function BookDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading title details...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (isError || !book) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page space-y-4 px-4 py-10 md:px-8">
         <Alert tone="error" title="Title unavailable">
           {error instanceof Error ? error.message : 'This book could not be found.'}
         </Alert>
+        <Link
+          href="/catalog"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary hover:bg-action-tertiary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+        >
+          <ArrowLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
+          Back to catalog
+        </Link>
       </div>
     );
   }
@@ -122,19 +130,19 @@ export default function BookDetailPage() {
   const authorNames = book.authors.map((a) => a.name);
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
       <Link
         href="/catalog"
-        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-brand-primary"
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 body-5 text-txt-secondary transition-colors duration-300 ease-curve hover:bg-surface-secondary hover:text-txt-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
       >
-        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
         Back to catalog
       </Link>
 
-      <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-12">
-        {/* Left column: Cover & reservation action */}
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Left column: Cover and reservation action */}
         <aside className="lg:col-span-3">
-          <div className="flex flex-col items-start gap-5">
+          <div className="flex flex-col items-start gap-6">
             <BookCover
               title={book.title}
               authors={authorNames}
@@ -142,11 +150,9 @@ export default function BookDetailPage() {
               size="lg"
             />
 
-            <div className="w-full rounded-md border border-border-subtle bg-bg-surface p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Shelf Status
-                </span>
+            <div className="surface-card w-full p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="caption-3 uppercase text-txt-tertiary">Shelf status</span>
                 <StatusChip
                   tone={book.availableCopies > 0 ? 'available' : 'dueSoon'}
                   label={
@@ -158,22 +164,22 @@ export default function BookDetailPage() {
               </div>
 
               {book.availableCopies > 0 ? (
-                <p className="mt-3 text-sm text-ink-secondary">
+                <p className="mt-3 body-6 text-txt-secondary">
                   Pick up an available copy from the stacks and bring it to the circulation desk
                   with your library card.
                 </p>
               ) : (
                 <div className="mt-3 space-y-3">
-                  <p className="text-sm text-ink-secondary">
+                  <p className="body-6 text-txt-secondary">
                     No copies available.{' '}
                     {book.waitingQueueCount === 0
                       ? 'No one is waiting in the queue.'
                       : `${book.waitingQueueCount} ${book.waitingQueueCount === 1 ? 'person is' : 'people are'} ahead in the queue.`}
                   </p>
                   {book.earliestReturnDate && (
-                    <p className="text-xs text-ink-muted">
-                      Earliest expected return:{' '}
-                      <span className="font-medium text-ink-primary">
+                    <p className="caption-5 text-txt-tertiary">
+                      Earliest expected return{' '}
+                      <span className="caption-4 text-txt-primary">
                         {new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
                           weekday: 'long',
                           day: 'numeric',
@@ -196,13 +202,13 @@ export default function BookDetailPage() {
                       isLoading={reserveBusy}
                       className="w-full"
                     >
-                      <BookmarkPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <BookmarkSimple className="h-4 w-4" weight="regular" aria-hidden="true" />
                       Reserve this title
                     </Button>
                   ) : (
                     <Link
                       href="/login"
-                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-brand-primary px-4 text-sm font-medium text-ink-inverse hover:bg-brand-primaryHover"
+                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                     >
                       Sign in to place a hold
                     </Link>
@@ -213,103 +219,96 @@ export default function BookDetailPage() {
           </div>
         </aside>
 
-        {/* Right column: Bibliographic record & physical copies table */}
+        {/* Right column: Bibliographic record and physical copies table */}
         <section className="space-y-8 lg:col-span-9">
           {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-accent">
+            <p className="caption-3 uppercase text-txt-accent">
               {book.category.parent ? `${book.category.parent.name} / ` : ''}
               {book.category.name}
             </p>
-            <h1 className="mt-1.5 font-serif text-2xl font-semibold text-ink-primary">
-              {book.title}
-            </h1>
-            {book.subtitle && (
-              <p className="mt-1 font-serif text-lg text-ink-secondary">{book.subtitle}</p>
-            )}
-            <p className="mt-2 text-base font-medium text-ink-primary">
-              By {authorNames.join(', ')}
-            </p>
+            <h1 className="mt-2 heading-3 text-txt-primary">{book.title}</h1>
+            {book.subtitle && <p className="mt-2 title-1 text-txt-secondary">{book.subtitle}</p>}
+            <p className="mt-2 body-2 text-txt-primary">By {authorNames.join(', ')}</p>
           </div>
 
-          <dl className="grid grid-cols-2 gap-4 rounded-md border border-border-subtle bg-bg-surface p-4 text-sm sm:grid-cols-4">
+          <dl className="surface-card grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
             <div>
-              <dt className="text-xs text-ink-muted">ISBN</dt>
-              <dd className="mt-0.5 font-mono text-ink-primary">{book.isbn}</dd>
+              <dt className="caption-5 text-txt-tertiary">ISBN</dt>
+              <dd className="mt-1 data-mono body-6 text-txt-primary">{book.isbn}</dd>
             </div>
             <div>
-              <dt className="text-xs text-ink-muted">Publisher</dt>
-              <dd className="mt-0.5 text-ink-primary">{book.publisher ?? '—'}</dd>
+              <dt className="caption-5 text-txt-tertiary">Publisher</dt>
+              <dd className="mt-1 body-6 text-txt-primary">{book.publisher ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-xs text-ink-muted">Publication Year</dt>
-              <dd className="mt-0.5 text-ink-primary">{book.year ?? '—'}</dd>
+              <dt className="caption-5 text-txt-tertiary">Publication year</dt>
+              <dd className="mt-1 data-mono body-6 text-txt-primary">{book.year ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-xs text-ink-muted">Language</dt>
-              <dd className="mt-0.5 text-ink-primary">{book.language}</dd>
+              <dt className="caption-5 text-txt-tertiary">Language</dt>
+              <dd className="mt-1 body-6 text-txt-primary">{book.language}</dd>
             </div>
           </dl>
 
           {book.description && (
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">About this edition</h2>
-              <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink-secondary">
-                {book.description}
-              </p>
+            <div className="space-y-2">
+              <h2 className="heading-6 text-txt-primary">About this edition</h2>
+              <p className="max-w-3xl body-3 text-txt-secondary">{book.description}</p>
             </div>
           )}
 
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg font-semibold text-ink-primary">
-                Physical Copies ({book.copies.length})
-              </h2>
-            </div>
+          <div className="space-y-3">
+            <h2 className="heading-6 text-txt-primary">
+              Physical copies ({book.copies.length})
+            </h2>
 
             {book.copies.length === 0 ? (
-              <p className="mt-3 rounded-md border border-border-subtle bg-bg-surface p-4 text-sm text-ink-secondary">
+              <div className="surface-card p-6 body-6 text-txt-secondary">
                 No physical copies are currently registered for this title.
-              </p>
+              </div>
             ) : (
-              <div className="mt-3 overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-                <table className="w-full border-collapse text-left text-sm">
+              <div className="surface-card overflow-x-auto">
+                <table className="data-table w-full border-collapse text-left body-6">
                   <thead>
-                    <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
                       <th className="px-4 py-3">Barcode</th>
-                      <th className="px-4 py-3">Shelf Location</th>
+                      <th className="px-4 py-3">Shelf location</th>
                       <th className="px-4 py-3">Condition</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Expected Return</th>
+                      <th className="px-4 py-3">Expected return</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border-subtle">
+                  <tbody>
                     {book.copies.map((copy) => {
                       const st = copyStatusDisplay[copy.status] ?? {
                         label: copy.status,
                         tone: 'neutral' as StatusTone,
                       };
                       return (
-                        <tr key={copy.id} className="hover:bg-bg-subtle">
-                          <td className="px-4 py-3 font-mono text-xs text-ink-primary">
+                        <tr
+                          key={copy.id}
+                          className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                        >
+                          <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
                             {copy.barcode}
                           </td>
-                          <td className="px-4 py-3 font-mono text-xs text-ink-primary">
-                            <span className="inline-flex items-center gap-1.5">
+                          <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
+                            <span className="inline-flex items-center gap-2">
                               <MapPin
-                                className="h-3.5 w-3.5 text-ink-muted"
-                                strokeWidth={1.75}
+                                className="h-4 w-4 shrink-0 text-ico-subtle"
+                                weight="regular"
                                 aria-hidden="true"
                               />
                               {copy.shelfLocation}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-ink-secondary">{copy.condition}</td>
+                          <td className="px-4 py-3 text-txt-secondary">{copy.condition}</td>
                           <td className="px-4 py-3">
                             <StatusChip tone={st.tone} label={st.label} />
                           </td>
-                          <td className="px-4 py-3 text-ink-secondary">
+                          <td className="px-4 py-3 text-txt-secondary">
                             {copy.dueAt
                               ? new Date(copy.dueAt).toLocaleDateString('en-GB', {
                                   weekday: 'short',

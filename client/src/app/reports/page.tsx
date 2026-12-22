@@ -2,22 +2,23 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { DownloadSimple } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest } from '@/lib/api';
 import { Alert } from '@/components/ui/Alert';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { PageHeaderSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 
 type ReportTab = 'most-borrowed' | 'overdue' | 'active-members' | 'fines-collected' | 'inventory';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 
 const TABS: Array<{ id: ReportTab; label: string }> = [
-  { id: 'most-borrowed', label: 'Most Borrowed' },
-  { id: 'overdue', label: 'Overdue List' },
-  { id: 'active-members', label: 'Active Members' },
-  { id: 'fines-collected', label: 'Fines Collected' },
-  { id: 'inventory', label: 'Inventory Status' },
+  { id: 'most-borrowed', label: 'Most borrowed' },
+  { id: 'overdue', label: 'Overdue list' },
+  { id: 'active-members', label: 'Active members' },
+  { id: 'fines-collected', label: 'Fines collected' },
+  { id: 'inventory', label: 'Inventory status' },
 ];
 
 export default function ReportsPage() {
@@ -33,15 +34,15 @@ export default function ReportsPage() {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading reports...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (!isStaff) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="error" title="Staff access required">
           Library reports are restricted to librarians and administrators.
         </Alert>
@@ -50,27 +51,27 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <div>
-          <h1 className="font-serif text-xl font-semibold text-ink-primary">
-            Library Reports &amp; Exports
-          </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Live database reports with one-click CSV export for branch reviews.
+          <h1 className="heading-3 text-txt-primary">Library Reports &amp; Exports</h1>
+          <p className="mt-1 body-6 text-txt-secondary">
+            Live database reports with direct CSV export for branch reviews.
           </p>
         </div>
 
         <a
           href={`${API_BASE}/reports/${tab}?format=csv`}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-border-default bg-bg-surface px-4 text-sm font-medium text-ink-primary hover:bg-bg-subtle"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-tertiary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
         >
-          <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <DownloadSimple className="h-4 w-4" weight="regular" aria-hidden="true" />
           Export CSV
         </a>
       </div>
 
-      <div role="tablist" aria-label="Report types" className="mt-5 flex flex-wrap gap-2">
+      <div className="divider-h" />
+
+      <div role="tablist" aria-label="Report types" className="mt-6 flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -78,10 +79,10 @@ export default function ReportsPage() {
             type="button"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`min-h-[44px] rounded-md border px-4 text-sm font-medium transition-colors duration-fast ${
+            className={`min-h-[44px] rounded-lg border px-3 py-2 button-sm transition-[background-color,border-color,color,transform] duration-300 ease-curve active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
               tab === t.id
-                ? 'border-brand-primary bg-brand-primary text-ink-inverse'
-                : 'border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-subtle'
+                ? 'border-line-action-primary bg-action-primary text-txt-on-primary'
+                : 'border-line-primary bg-surface-primary text-txt-secondary hover:border-line-secondary hover:bg-surface-secondary hover:text-txt-primary'
             }`}
           >
             {t.label}
@@ -91,9 +92,9 @@ export default function ReportsPage() {
 
       <div className="mt-6">
         {isLoading ? (
-          <p className="text-sm text-ink-muted">Generating report...</p>
+          <TableSkeleton rows={5} columns={5} />
         ) : isError ? (
-          <Alert tone="error">Could not generate this report. Please retry.</Alert>
+          <Alert tone="error">Could not generate this report. Retry shortly.</Alert>
         ) : tab === 'most-borrowed' ? (
           <MostBorrowedTable rows={(data as Array<Record<string, unknown>>) ?? []} />
         ) : tab === 'overdue' ? (
@@ -127,27 +128,34 @@ export default function ReportsPage() {
 }
 
 function MostBorrowedTable({ rows }: { rows: Array<Record<string, unknown>> }) {
-  if (rows.length === 0) return <p className="text-sm text-ink-muted">No borrowing records yet.</p>;
+  if (rows.length === 0) {
+    return (
+      <div className="surface-card p-6 body-6 text-txt-tertiary">No borrowing records yet.</div>
+    );
+  }
   return (
-    <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+    <div className="surface-card overflow-x-auto">
+      <table className="data-table w-full border-collapse text-left body-6">
         <thead>
-          <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
             <th className="px-4 py-3">Title</th>
             <th className="px-4 py-3">Authors</th>
             <th className="px-4 py-3">Category</th>
             <th className="px-4 py-3">ISBN</th>
-            <th className="px-4 py-3 text-right">Total Loans</th>
+            <th className="px-4 py-3 text-right">Total loans</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border-subtle">
+        <tbody>
           {rows.map((r) => (
-            <tr key={String(r.bookId)}>
-              <td className="px-4 py-3 font-medium text-ink-primary">{String(r.title)}</td>
-              <td className="px-4 py-3 text-ink-secondary">{String(r.authors)}</td>
-              <td className="px-4 py-3 text-ink-secondary">{String(r.category)}</td>
-              <td className="px-4 py-3 font-mono text-xs text-ink-muted">{String(r.isbn)}</td>
-              <td className="px-4 py-3 text-right font-mono font-semibold text-ink-primary">
+            <tr
+              key={String(r.bookId)}
+              className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+            >
+              <td className="px-4 py-3 body-5 text-txt-primary">{String(r.title)}</td>
+              <td className="px-4 py-3 text-txt-secondary">{String(r.authors)}</td>
+              <td className="px-4 py-3 text-txt-secondary">{String(r.category)}</td>
+              <td className="px-4 py-3 data-mono caption-5 text-txt-tertiary">{String(r.isbn)}</td>
+              <td className="px-4 py-3 text-right data-mono body-4 text-txt-primary">
                 {String(r.borrowCount)}
               </td>
             </tr>
@@ -159,38 +167,44 @@ function MostBorrowedTable({ rows }: { rows: Array<Record<string, unknown>> }) {
 }
 
 function OverdueTable({ rows }: { rows: Array<Record<string, unknown>> }) {
-  if (rows.length === 0)
-    return <p className="text-sm text-ink-secondary">No overdue loans right now.</p>;
+  if (rows.length === 0) {
+    return (
+      <div className="surface-card p-6 body-6 text-txt-secondary">No overdue loans right now.</div>
+    );
+  }
   return (
-    <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+    <div className="surface-card overflow-x-auto">
+      <table className="data-table w-full border-collapse text-left body-6">
         <thead>
-          <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
             <th className="px-4 py-3">Member</th>
-            <th className="px-4 py-3">Title &amp; Barcode</th>
-            <th className="px-4 py-3">Due Date</th>
-            <th className="px-4 py-3 text-right">Days Late</th>
-            <th className="px-4 py-3 text-right">Unpaid Fine</th>
+            <th className="px-4 py-3">Title and barcode</th>
+            <th className="px-4 py-3">Due date</th>
+            <th className="px-4 py-3 text-right">Days late</th>
+            <th className="px-4 py-3 text-right">Unpaid fine</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border-subtle">
+        <tbody>
           {rows.map((r) => (
-            <tr key={String(r.loanId)}>
+            <tr
+              key={String(r.loanId)}
+              className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+            >
               <td className="px-4 py-3">
-                <p className="font-medium text-ink-primary">{String(r.memberName)}</p>
-                <p className="font-mono text-xs text-ink-muted">{String(r.memberNo)}</p>
+                <p className="body-5 text-txt-primary">{String(r.memberName)}</p>
+                <p className="data-mono caption-5 text-txt-tertiary">{String(r.memberNo)}</p>
               </td>
               <td className="px-4 py-3">
-                <p className="text-ink-primary">{String(r.bookTitle)}</p>
-                <p className="font-mono text-xs text-ink-muted">{String(r.barcode)}</p>
+                <p className="text-txt-primary">{String(r.bookTitle)}</p>
+                <p className="data-mono caption-5 text-txt-tertiary">{String(r.barcode)}</p>
               </td>
-              <td className="px-4 py-3 text-ink-secondary">
+              <td className="px-4 py-3 text-txt-secondary">
                 {new Date(String(r.dueAt)).toLocaleDateString('en-GB')}
               </td>
-              <td className="px-4 py-3 text-right font-mono font-semibold text-status-overdue-fg">
+              <td className="px-4 py-3 text-right data-mono body-4 text-txt-error">
                 {String(r.overdueDays)}
               </td>
-              <td className="px-4 py-3 text-right font-mono text-ink-primary">
+              <td className="px-4 py-3 text-right data-mono text-txt-primary">
                 ${Number(r.unpaidFine).toFixed(2)}
               </td>
             </tr>
@@ -203,25 +217,30 @@ function OverdueTable({ rows }: { rows: Array<Record<string, unknown>> }) {
 
 function ActiveMembersTable({ rows }: { rows: Array<Record<string, unknown>> }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+    <div className="surface-card overflow-x-auto">
+      <table className="data-table w-full border-collapse text-left body-6">
         <thead>
-          <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            <th className="px-4 py-3">Member No</th>
+          <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
+            <th className="px-4 py-3">Member no</th>
             <th className="px-4 py-3">Name</th>
             <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3 text-right">Active Loans</th>
-            <th className="px-4 py-3 text-right">Total Loans</th>
-            <th className="px-4 py-3 text-right">Unpaid Fines</th>
+            <th className="px-4 py-3 text-right">Active loans</th>
+            <th className="px-4 py-3 text-right">Total loans</th>
+            <th className="px-4 py-3 text-right">Unpaid fines</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border-subtle">
+        <tbody>
           {rows.map((r) => (
-            <tr key={String(r.userId)}>
-              <td className="px-4 py-3 font-mono text-xs text-ink-primary">{String(r.memberNo)}</td>
+            <tr
+              key={String(r.userId)}
+              className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+            >
+              <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
+                {String(r.memberNo)}
+              </td>
               <td className="px-4 py-3">
-                <p className="font-medium text-ink-primary">{String(r.name)}</p>
-                <p className="text-xs text-ink-muted">{String(r.email)}</p>
+                <p className="body-5 text-txt-primary">{String(r.name)}</p>
+                <p className="caption-5 text-txt-tertiary">{String(r.email)}</p>
               </td>
               <td className="px-4 py-3">
                 <StatusChip
@@ -229,9 +248,9 @@ function ActiveMembersTable({ rows }: { rows: Array<Record<string, unknown>> }) 
                   label={String(r.status)}
                 />
               </td>
-              <td className="px-4 py-3 text-right font-mono">{String(r.activeLoans)}</td>
-              <td className="px-4 py-3 text-right font-mono">{String(r.totalLoans)}</td>
-              <td className="px-4 py-3 text-right font-mono">
+              <td className="px-4 py-3 text-right data-mono">{String(r.activeLoans)}</td>
+              <td className="px-4 py-3 text-right data-mono">{String(r.totalLoans)}</td>
+              <td className="px-4 py-3 text-right data-mono">
                 ${Number(r.unpaidFines).toFixed(2)}
               </td>
             </tr>
@@ -254,45 +273,48 @@ function FinesReportView({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-md border border-border-subtle bg-bg-surface p-4">
-          <p className="text-xs text-ink-muted">Collected (Paid)</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-status-available-fg">
+        <div className="surface-card p-4">
+          <p className="caption-4 text-txt-tertiary">Collected (paid)</p>
+          <p className="mt-2 data-mono heading-6 text-txt-success">
             ${report.totals.paid.toFixed(2)}
           </p>
         </div>
-        <div className="rounded-md border border-border-subtle bg-bg-surface p-4">
-          <p className="text-xs text-ink-muted">Outstanding (Unpaid)</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-status-overdue-fg">
+        <div className="surface-card p-4">
+          <p className="caption-4 text-txt-tertiary">Outstanding (unpaid)</p>
+          <p className="mt-2 data-mono heading-6 text-txt-error">
             ${report.totals.unpaid.toFixed(2)}
           </p>
         </div>
-        <div className="rounded-md border border-border-subtle bg-bg-surface p-4">
-          <p className="text-xs text-ink-muted">Waived</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-ink-primary">
+        <div className="surface-card p-4">
+          <p className="caption-4 text-txt-tertiary">Waived</p>
+          <p className="mt-2 data-mono heading-6 text-txt-primary">
             ${report.totals.waived.toFixed(2)}
           </p>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-        <table className="w-full border-collapse text-left text-sm">
+      <div className="surface-card overflow-x-auto">
+        <table className="data-table w-full border-collapse text-left body-6">
           <thead>
-            <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
               <th className="px-4 py-3">Member</th>
-              <th className="px-4 py-3">Book / Reason</th>
+              <th className="px-4 py-3">Book or reason</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Amount</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border-subtle">
+          <tbody>
             {report.rows.map((r) => (
-              <tr key={String(r.fineId)}>
-                <td className="px-4 py-3 font-medium text-ink-primary">{String(r.memberName)}</td>
-                <td className="px-4 py-3 text-ink-secondary">
+              <tr
+                key={String(r.fineId)}
+                className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+              >
+                <td className="px-4 py-3 body-5 text-txt-primary">{String(r.memberName)}</td>
+                <td className="px-4 py-3 text-txt-secondary">
                   {String(r.bookTitle || r.reason)} ({String(r.reason)})
                 </td>
-                <td className="px-4 py-3 capitalize text-ink-secondary">{String(r.status)}</td>
-                <td className="px-4 py-3 text-right font-mono">
+                <td className="px-4 py-3 capitalize text-txt-secondary">{String(r.status)}</td>
+                <td className="px-4 py-3 text-right data-mono">
                   ${Number(r.amount).toFixed(2)}
                 </td>
               </tr>
@@ -318,41 +340,38 @@ function InventoryView({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-md border border-border-subtle bg-bg-surface p-4">
-          <p className="text-xs text-ink-muted">Active Catalog Titles</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-ink-primary">
-            {report.totalTitles}
-          </p>
+        <div className="surface-card p-4">
+          <p className="caption-4 text-txt-tertiary">Active catalog titles</p>
+          <p className="mt-2 data-mono heading-6 text-txt-primary">{report.totalTitles}</p>
         </div>
-        <div className="rounded-md border border-border-subtle bg-bg-surface p-4">
-          <p className="text-xs text-ink-muted">Total Physical Copies</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-ink-primary">
-            {report.totalCopies}
-          </p>
+        <div className="surface-card p-4">
+          <p className="caption-4 text-txt-tertiary">Total physical copies</p>
+          <p className="mt-2 data-mono heading-6 text-txt-primary">{report.totalCopies}</p>
         </div>
-        <div className="rounded-md border border-border-subtle bg-bg-surface p-4">
-          <p className="text-xs text-ink-muted">Archived Titles</p>
-          <p className="mt-1 font-mono text-xl font-semibold text-ink-secondary">
-            {report.archivedTitles}
-          </p>
+        <div className="surface-card p-4">
+          <p className="caption-4 text-txt-tertiary">Archived titles</p>
+          <p className="mt-2 data-mono heading-6 text-txt-secondary">{report.archivedTitles}</p>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-        <table className="w-full border-collapse text-left text-sm">
+      <div className="surface-card overflow-x-auto">
+        <table className="data-table w-full border-collapse text-left body-6">
           <thead>
-            <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              <th className="px-4 py-3">Physical Copy Status</th>
+            <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
+              <th className="px-4 py-3">Physical copy status</th>
               <th className="px-4 py-3 text-right">Count</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border-subtle">
+          <tbody>
             {report.byStatus.map((row) => (
-              <tr key={row.status}>
-                <td className="px-4 py-3 capitalize text-ink-primary">
+              <tr
+                key={row.status}
+                className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+              >
+                <td className="px-4 py-3 capitalize text-txt-primary">
                   {row.status.replace('_', ' ')}
                 </td>
-                <td className="px-4 py-3 text-right font-mono font-semibold text-ink-primary">
+                <td className="px-4 py-3 text-right data-mono body-4 text-txt-primary">
                   {row.count}
                 </td>
               </tr>

@@ -10,6 +10,7 @@ import { apiRequest, ApiClientError } from '@/lib/api';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { PageHeaderSkeleton } from '@/components/ui/Skeleton';
 
 const resetSchema = z
   .object({
@@ -40,7 +41,7 @@ function ResetPasswordForm() {
   const onSubmit = async (values: ResetValues) => {
     setServerError(null);
     if (!token) {
-      setServerError('Reset token is missing from the link. Please request a new reset email.');
+      setServerError('Reset token is missing from the link. Request a new reset email.');
       return;
     }
     try {
@@ -57,10 +58,10 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div className="max-w-md">
-      <h1 className="font-serif text-xl font-semibold text-ink-primary">Choose a new password</h1>
-      <p className="mt-2 text-sm text-ink-secondary">
-        Your one-time reset link will be invalidated immediately once your password is updated.
+    <div className="surface-card max-w-md p-6 md:p-8">
+      <h1 className="heading-4 text-txt-primary">Choose a new password</h1>
+      <p className="mt-2 body-6 text-txt-secondary">
+        Your single use reset link will be invalidated immediately once your password is updated.
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
@@ -68,7 +69,7 @@ function ResetPasswordForm() {
         {successMessage && (
           <Alert tone="success">
             {successMessage}{' '}
-            <Link href="/login" className="font-semibold underline">
+            <Link href="/login" className="body-4 underline">
               Sign in now
             </Link>
           </Alert>
@@ -101,8 +102,8 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-      <Suspense fallback={<p className="text-sm text-ink-muted">Loading reset form...</p>}>
+    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-12">
+      <Suspense fallback={<PageHeaderSkeleton />}>
         <ResetPasswordForm />
       </Suspense>
     </div>

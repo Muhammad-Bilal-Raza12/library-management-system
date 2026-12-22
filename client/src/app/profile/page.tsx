@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { PageHeaderSkeleton } from '@/components/ui/Skeleton';
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(120),
@@ -47,18 +48,18 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading account details...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="info" title="Sign in required">
           Please{' '}
-          <Link href="/login" className="font-semibold underline">
+          <Link href="/login" className="body-4 underline">
             sign in
           </Link>{' '}
           to view or edit your library profile.
@@ -97,23 +98,19 @@ export default function ProfilePage() {
     : null;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <h1 className="font-serif text-xl font-semibold text-ink-primary">Account &amp; Profile</h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Keep your contact information current for due-date reminders and hold notices.
+    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="surface-card p-6 md:p-8 lg:col-span-6">
+          <h1 className="heading-4 text-txt-primary">Account &amp; Profile</h1>
+          <p className="mt-2 body-6 text-txt-secondary">
+            Keep your contact information current for due date reminders and hold notices.
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
             {serverError && <Alert tone="error">{serverError}</Alert>}
             {savedMessage && <Alert tone="success">{savedMessage}</Alert>}
 
-            <Input
-              label="Full name"
-              error={errors.name?.message}
-              {...register('name')}
-            />
+            <Input label="Full name" error={errors.name?.message} {...register('name')} />
 
             {user.memberProfile && (
               <>
@@ -138,19 +135,21 @@ export default function ProfilePage() {
         </div>
 
         <aside className="lg:col-span-5 lg:col-start-8">
-          <div className="rounded-md border border-border-subtle bg-bg-surface p-5">
-            <h2 className="font-serif text-lg font-semibold text-ink-primary">Library Card</h2>
-            <dl className="mt-4 divide-y divide-border-subtle text-sm">
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-ink-secondary">Email</dt>
-                <dd className="font-medium text-ink-primary">{user.email}</dd>
+          <div className="surface-card p-6">
+            <h2 className="heading-6 text-txt-primary">Library card</h2>
+            <dl className="mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 py-3 body-6">
+                <dt className="text-txt-secondary">Email</dt>
+                <dd className="break-all body-5 text-txt-primary">{user.email}</dd>
               </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-ink-secondary">Role</dt>
-                <dd className="font-mono text-xs uppercase text-ink-primary">{user.role}</dd>
+              <div className="divider-h" />
+              <div className="flex items-center justify-between py-3 body-6">
+                <dt className="text-txt-secondary">Role</dt>
+                <dd className="data-mono caption-3 uppercase text-txt-primary">{user.role}</dd>
               </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-ink-secondary">Account status</dt>
+              <div className="divider-h" />
+              <div className="flex items-center justify-between py-3 body-6">
+                <dt className="text-txt-secondary">Account status</dt>
                 <dd>
                   <StatusChip
                     tone={user.status === 'active' ? 'available' : 'overdue'}
@@ -160,15 +159,17 @@ export default function ProfilePage() {
               </div>
               {user.memberProfile && (
                 <>
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="text-ink-secondary">Member number</dt>
-                    <dd className="font-mono font-medium text-ink-primary">
+                  <div className="divider-h" />
+                  <div className="flex items-center justify-between py-3 body-6">
+                    <dt className="text-txt-secondary">Member number</dt>
+                    <dd className="data-mono body-5 text-txt-primary">
                       {user.memberProfile.memberNo}
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <dt className="text-ink-secondary">Membership valid through</dt>
-                    <dd className="font-medium text-ink-primary">{expiryDate}</dd>
+                  <div className="divider-h" />
+                  <div className="flex items-center justify-between py-3 body-6">
+                    <dt className="text-txt-secondary">Membership valid through</dt>
+                    <dd className="body-5 text-txt-primary">{expiryDate}</dd>
                   </div>
                 </>
               )}

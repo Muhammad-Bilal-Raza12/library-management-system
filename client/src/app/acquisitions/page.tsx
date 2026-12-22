@@ -3,13 +3,15 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Archive, CopyPlus } from 'lucide-react';
+import { Archive, Books, Copy, Plus } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { ConfirmBar } from '@/components/ui/ConfirmBar';
+import { PageHeaderSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 
 interface BookRow {
   id: string;
@@ -36,6 +38,7 @@ export default function AcquisitionsPage() {
   const [search, setSearch] = useState('');
   const [showAddBook, setShowAddBook] = useState(false);
   const [copyBookTarget, setCopyBookTarget] = useState<BookRow | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<BookRow | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -140,38 +143,36 @@ export default function AcquisitionsPage() {
     }
   };
 
-  const handleArchive = async (book: BookRow) => {
-    if (
-      !window.confirm(
-        `Archive "${book.title}"? It will be hidden from public catalog search while preserving loan history.`,
-      )
-    ) {
-      return;
-    }
+  const handleArchiveConfirm = async () => {
+    if (!archiveTarget) return;
     setFeedback(null);
+    setBusy(true);
     try {
-      await apiRequest(`/books/${book.id}`, { method: 'DELETE' });
-      setFeedback({ tone: 'success', text: `Archived "${book.title}".` });
+      await apiRequest(`/books/${archiveTarget.id}`, { method: 'DELETE' });
+      setFeedback({ tone: 'success', text: `Archived "${archiveTarget.title}".` });
+      setArchiveTarget(null);
       queryClient.invalidateQueries({ queryKey: ['acquisitions'] });
     } catch (err) {
       setFeedback({
         tone: 'error',
         text: err instanceof ApiClientError ? err.message : 'Could not archive title.',
       });
+    } finally {
+      setBusy(false);
     }
   };
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading Acquisitions...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (!isStaff) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="error" title="Staff access required">
           Catalog acquisitions are restricted to librarians and administrators.
         </Alert>
@@ -182,39 +183,44 @@ export default function AcquisitionsPage() {
   const books = booksRes?.data ?? [];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <div>
-          <h1 className="font-serif text-xl font-semibold text-ink-primary">
-            Acquisitions &amp; Holdings
-          </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <h1 className="heading-3 text-txt-primary">Acquisitions &amp; Holdings</h1>
+          <p className="mt-1 body-6 text-txt-secondary">
             Catalog new titles, register barcoded physical copies, and archive retired holdings.
           </p>
         </div>
         <Button onClick={() => setShowAddBook((p) => !p)}>
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <Plus className="h-4 w-4" weight="regular" aria-hidden="true" />
           {showAddBook ? 'Close form' : 'Add new title'}
         </Button>
       </div>
 
+      <div className="divider-h" />
+
       <div className="mt-6 space-y-6">
         {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+
+        {archiveTarget && (
+          <ConfirmBar
+            tone="error"
+            title={`Archive "${archiveTarget.title}"`}
+            description="This hides the title from public catalog search while preserving loan history."
+            confirmLabel="Archive title"
+            isLoading={busy}
+            onConfirm={handleArchiveConfirm}
+            onCancel={() => setArchiveTarget(null)}
+          />
+        )}
 
         {showAddBook && (
           <form
             onSubmit={handleCreateBook}
-            className="grid grid-cols-1 gap-4 rounded-md border border-border-default bg-bg-surface p-6 md:grid-cols-2"
+            className="surface-card grid grid-cols-1 gap-4 p-6 md:grid-cols-2"
           >
-            <h2 className="font-serif text-lg font-semibold text-ink-primary md:col-span-2">
-              New Catalog Title
-            </h2>
-            <Input
-              label="Title"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+            <h2 className="heading-6 text-txt-primary md:col-span-2">New catalog title</h2>
+            <Input label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
             <Input
               label="ISBN"
               required
@@ -223,25 +229,25 @@ export default function AcquisitionsPage() {
               placeholder="9780123456789"
             />
             <Input
-              label="Authors (comma-separated)"
+              label="Authors (separated by commas)"
               required
               value={authorsStr}
               onChange={(e) => setAuthorsStr(e.target.value)}
               placeholder="Martin Kleppmann"
             />
             <div>
-              <label htmlFor="acq-cat" className="block text-sm font-medium text-ink-primary">
+              <label htmlFor="acq-cat" className="block body-5 text-txt-primary">
                 Category
               </label>
               <select
                 id="acq-cat"
                 value={categoryId || meta?.categories[0]?.id || ''}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-3 text-sm text-ink-primary"
+                className="mt-1 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 {(meta?.categories ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.parentName ? `${c.parentName} — ${c.name}` : c.name}
+                    {c.parentName ? `${c.parentName} / ${c.name}` : c.name}
                   </option>
                 ))}
               </select>
@@ -266,7 +272,7 @@ export default function AcquisitionsPage() {
               />
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="acq-desc" className="block text-sm font-medium text-ink-primary">
+              <label htmlFor="acq-desc" className="block body-5 text-txt-primary">
                 Description
               </label>
               <textarea
@@ -274,7 +280,7 @@ export default function AcquisitionsPage() {
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border-default bg-bg-surface p-3 text-sm text-ink-primary"
+                className="mt-1 w-full rounded-lg border border-line-secondary bg-surface-primary p-3 body-6 text-txt-primary hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               />
             </div>
             <div className="md:col-span-2">
@@ -288,10 +294,10 @@ export default function AcquisitionsPage() {
         {copyBookTarget && (
           <form
             onSubmit={handleAddCopy}
-            className="grid grid-cols-1 gap-4 rounded-md border border-border-strong bg-bg-surface p-5 shadow-raised md:grid-cols-4"
+            className="surface-card grid grid-cols-1 gap-4 p-6 shadow-raised md:grid-cols-4"
           >
-            <h2 className="font-serif text-lg font-semibold text-ink-primary md:col-span-4">
-              Add Physical Copy — {copyBookTarget.title}
+            <h2 className="heading-6 text-txt-primary md:col-span-4">
+              Add physical copy for {copyBookTarget.title}
             </h2>
             <Input
               label="Barcode"
@@ -301,7 +307,7 @@ export default function AcquisitionsPage() {
               placeholder="AOML-009901"
             />
             <Input
-              label="Shelf Location"
+              label="Shelf location"
               required
               value={shelfLocation}
               onChange={(e) => setShelfLocation(e.target.value)}
@@ -312,11 +318,11 @@ export default function AcquisitionsPage() {
               value={condition}
               onChange={(e) => setCondition(e.target.value)}
             />
-            <div className="flex items-end gap-2">
+            <div className="flex flex-wrap items-end gap-2">
               <Button type="submit" isLoading={busy}>
                 Add copy
               </Button>
-              <Button variant="outline" type="button" onClick={() => setCopyBookTarget(null)}>
+              <Button variant="tertiary" type="button" onClick={() => setCopyBookTarget(null)}>
                 Cancel
               </Button>
             </div>
@@ -334,37 +340,50 @@ export default function AcquisitionsPage() {
         </div>
 
         {isLoading ? (
-          <p className="text-sm text-ink-muted">Loading holdings...</p>
+          <TableSkeleton rows={6} columns={5} />
         ) : isError ? (
           <Alert tone="error">Could not load holdings.</Alert>
+        ) : books.length === 0 ? (
+          <div className="surface-card flex flex-col items-start gap-3 p-8">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
+              <Books className="h-5 w-5" weight="regular" aria-hidden="true" />
+            </span>
+            <p className="title-3 text-txt-primary">No matching holdings</p>
+            <p className="body-6 text-txt-secondary">
+              Clear your search filter or add a new title to the catalog.
+            </p>
+          </div>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-            <table className="w-full border-collapse text-left text-sm">
+          <div className="surface-card overflow-x-auto">
+            <table className="data-table w-full border-collapse text-left body-6">
               <thead>
-                <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  <th className="px-4 py-3">Title &amp; Authors</th>
+                <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
+                  <th className="px-4 py-3">Title and authors</th>
                   <th className="px-4 py-3">ISBN</th>
                   <th className="px-4 py-3">Copies</th>
                   <th className="px-4 py-3">State</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-subtle">
+              <tbody>
                 {books.map((book) => (
-                  <tr key={book.id}>
+                  <tr
+                    key={book.id}
+                    className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                  >
                     <td className="px-4 py-3">
                       <Link
                         href={`/books/${book.id}`}
-                        className="font-serif text-base font-semibold text-ink-primary hover:underline"
+                        className="title-3 text-txt-primary hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                       >
                         {book.title}
                       </Link>
-                      <p className="text-xs text-ink-muted">
+                      <p className="caption-5 text-txt-tertiary">
                         {book.authors.map((a) => a.name).join(', ')} · {book.category.name}
                       </p>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink-secondary">{book.isbn}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-ink-primary">
+                    <td className="px-4 py-3 data-mono caption-5 text-txt-secondary">{book.isbn}</td>
+                    <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
                       {book.availableCopies} / {book.totalCopies} avail
                     </td>
                     <td className="px-4 py-3">
@@ -374,22 +393,28 @@ export default function AcquisitionsPage() {
                       />
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="inline-flex gap-2">
+                      <div className="inline-flex flex-wrap justify-end gap-2">
                         <Button
-                          variant="outline"
+                          variant="tertiary"
                           size="sm"
-                          onClick={() => setCopyBookTarget(book)}
+                          onClick={() => {
+                            setArchiveTarget(null);
+                            setCopyBookTarget(book);
+                          }}
                         >
-                          <CopyPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                          <Copy className="h-4 w-4" weight="regular" aria-hidden="true" />
                           Add copy
                         </Button>
                         {!book.archived && (
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleArchive(book)}
+                            onClick={() => {
+                              setCopyBookTarget(null);
+                              setArchiveTarget(book);
+                            }}
                           >
-                            <Archive className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            <Archive className="h-4 w-4" weight="regular" aria-hidden="true" />
                             Archive
                           </Button>
                         )}

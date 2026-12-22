@@ -14,7 +14,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className="flex flex-col gap-1">
-        <label htmlFor={inputId} className="text-sm font-medium text-ink-primary">
+        <label htmlFor={inputId} className="body-5 text-txt-primary">
           {label}
         </label>
         <input
@@ -22,17 +22,19 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
-          className={`min-h-[44px] w-full rounded-md border bg-bg-surface px-3 py-2 text-base text-ink-primary placeholder:text-ink-muted transition-colors duration-fast focus:border-brand-primary focus:outline-none focus:shadow-focus disabled:bg-bg-subtle disabled:text-ink-muted disabled:cursor-not-allowed ${
-            error ? 'border-status-overdue-fg' : 'border-border-default hover:border-border-strong'
+          className={`min-h-[44px] w-full rounded-lg border bg-surface-primary px-3 py-2 body-3 text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:border-line-primary-disabled disabled:bg-surface-secondary disabled:text-txt-primary-disabled ${
+            error
+              ? 'border-line-error hover:border-line-error'
+              : 'border-line-secondary hover:border-line-tertiary'
           } ${className}`}
           {...props}
         />
         {error ? (
-          <p id={errorId} role="alert" className="text-sm text-status-overdue-fg">
+          <p id={errorId} role="alert" className="caption-1 text-txt-error">
             {error}
           </p>
         ) : hint ? (
-          <p id={hintId} className="text-xs text-ink-muted">
+          <p id={hintId} className="caption-5 text-txt-tertiary">
             {hint}
           </p>
         ) : null}

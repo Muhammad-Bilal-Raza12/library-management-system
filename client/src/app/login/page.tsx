@@ -12,6 +12,7 @@ import { User } from '@/types/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { Reveal } from '@/components/ui/Reveal';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
@@ -19,6 +20,25 @@ const loginSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+const DEMO_ACCOUNTS = [
+  {
+    role: 'Administrator · Tariq Mahmood',
+    creds: 'tariq.mahmood@alderoaklibrary.org · AdminPass123!',
+  },
+  {
+    role: 'Librarian · Nadia Farooq',
+    creds: 'nadia.farooq@alderoaklibrary.org · LibrarianPass123!',
+  },
+  {
+    role: 'Member (active) · Amina Siddiqui',
+    creds: 'amina.siddiqui@example.org · MemberPass123!',
+  },
+  {
+    role: 'Member (overdue or blocked) · Daniel Okafor',
+    creds: 'daniel.okafor@example.org · MemberPass123!',
+  },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -59,13 +79,11 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <h1 className="font-serif text-xl font-semibold text-ink-primary">
-            Sign in to your library account
-          </h1>
-          <p className="mt-2 text-sm text-ink-secondary">
+    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="surface-card p-6 md:p-8 lg:col-span-6">
+          <h1 className="heading-4 text-txt-primary">Sign in to your library account</h1>
+          <p className="mt-2 body-6 text-txt-secondary">
             Members can check due dates, renew items, and place holds. Staff accounts open directly
             to the Circulation Desk or Admin panel.
           </p>
@@ -93,7 +111,7 @@ export default function LoginPage() {
             <div className="flex items-center justify-between pt-1">
               <Link
                 href="/forgot-password"
-                className="text-sm font-medium text-brand-primary underline-offset-2 hover:underline"
+                className="inline-flex min-h-[44px] items-center body-5 text-txt-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 Forgot password?
               </Link>
@@ -104,54 +122,41 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-sm text-ink-secondary">
+          <div className="divider-h my-6" />
+
+          <p className="body-6 text-txt-secondary">
             Need a library card?{' '}
             <Link
               href="/register"
-              className="font-medium text-brand-primary underline-offset-2 hover:underline"
+              className="body-4 text-txt-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
             >
               Register as a member
             </Link>
           </p>
         </div>
 
-        <aside className="lg:col-span-5 lg:col-start-7">
-          <div className="rounded-md border border-border-subtle bg-bg-surface p-5">
-            <h2 className="font-serif text-lg font-semibold text-ink-primary">
-              Demo Accounts (Seeded Data)
-            </h2>
-            <p className="mt-1 text-sm text-ink-secondary">
-              Use these credentials when evaluating role-based workflows in local development:
-            </p>
-            <dl className="mt-4 divide-y divide-border-subtle text-sm">
-              <div className="py-2.5">
-                <dt className="font-medium text-ink-primary">Administrator — Tariq Mahmood</dt>
-                <dd className="mt-0.5 font-mono text-xs text-ink-secondary">
-                  tariq.mahmood@alderoaklibrary.org · AdminPass123!
-                </dd>
-              </div>
-              <div className="py-2.5">
-                <dt className="font-medium text-ink-primary">Librarian — Nadia Farooq</dt>
-                <dd className="mt-0.5 font-mono text-xs text-ink-secondary">
-                  nadia.farooq@alderoaklibrary.org · LibrarianPass123!
-                </dd>
-              </div>
-              <div className="py-2.5">
-                <dt className="font-medium text-ink-primary">Member (Active) — Amina Siddiqui</dt>
-                <dd className="mt-0.5 font-mono text-xs text-ink-secondary">
-                  amina.siddiqui@example.org · MemberPass123!
-                </dd>
-              </div>
-              <div className="py-2.5">
-                <dt className="font-medium text-ink-primary">
-                  Member (Overdue / Blocked) — Daniel Okafor
-                </dt>
-                <dd className="mt-0.5 font-mono text-xs text-ink-secondary">
-                  daniel.okafor@example.org · MemberPass123!
-                </dd>
-              </div>
-            </dl>
-          </div>
+        <aside className="lg:col-span-5 lg:col-start-8">
+          <Reveal>
+            <div className="surface-card p-6">
+              <h2 className="heading-6 text-txt-primary">Demo accounts (seeded data)</h2>
+              <p className="mt-2 body-6 text-txt-secondary">
+                Use these credentials when evaluating role specific workflows in local development:
+              </p>
+              <dl className="mt-4">
+                {DEMO_ACCOUNTS.map((acct, idx) => (
+                  <React.Fragment key={acct.role}>
+                    {idx > 0 && <div className="divider-h" />}
+                    <div className="py-3">
+                      <dt className="body-5 text-txt-primary">{acct.role}</dt>
+                      <dd className="mt-1 break-all data-mono caption-5 text-txt-secondary">
+                        {acct.creds}
+                      </dd>
+                    </div>
+                  </React.Fragment>
+                ))}
+              </dl>
+            </div>
+          </Reveal>
         </aside>
       </div>
     </div>

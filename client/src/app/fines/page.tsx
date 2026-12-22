@@ -3,12 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Banknote, ShieldOff } from 'lucide-react';
+import { Money, Prohibit, Receipt } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { StatusChip, StatusTone } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { ConfirmBar } from '@/components/ui/ConfirmBar';
+import { PageHeaderSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 
 interface FineItem {
   id: string;
@@ -40,6 +42,7 @@ export default function FinesPage() {
   const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [payTarget, setPayTarget] = useState<FineItem | null>(null);
   const [waiveTarget, setWaiveTarget] = useState<FineItem | null>(null);
   const [waiveReason, setWaiveReason] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -56,15 +59,17 @@ export default function FinesPage() {
     enabled: Boolean(user),
   });
 
-  const handlePay = async (fine: FineItem) => {
-    if (!window.confirm(`Record desk payment of $${fine.amount.toFixed(2)} for ${fine.user.name}?`)) {
-      return;
-    }
+  const handlePayConfirm = async () => {
+    if (!payTarget) return;
     setFeedback(null);
-    setBusyId(fine.id);
+    setBusyId(payTarget.id);
     try {
-      await apiRequest(`/fines/${fine.id}/pay`, { method: 'POST' });
-      setFeedback({ tone: 'success', text: `Fine of $${fine.amount.toFixed(2)} marked as paid.` });
+      await apiRequest(`/fines/${payTarget.id}/pay`, { method: 'POST' });
+      setFeedback({
+        tone: 'success',
+        text: `Fine of $${payTarget.amount.toFixed(2)} marked as paid.`,
+      });
+      setPayTarget(null);
       queryClient.invalidateQueries({ queryKey: ['fines'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     } catch (err) {
@@ -106,17 +111,17 @@ export default function FinesPage() {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading fines...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="info">
-          <Link href="/login" className="font-semibold underline">
+          <Link href="/login" className="body-4 underline">
             Sign in
           </Link>{' '}
           to view your fines balance.
@@ -129,23 +134,23 @@ export default function FinesPage() {
   const unpaidTotal = data?.unpaidTotal ?? 0;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <div>
-          <h1 className="font-serif text-xl font-semibold text-ink-primary">Fines &amp; Payments</h1>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <h1 className="heading-3 text-txt-primary">Fines &amp; Payments</h1>
+          <p className="mt-1 body-6 text-txt-secondary">
             {isStaff
               ? 'Record cash payments at the desk or waive fines with a written reason.'
               : 'Borrowing is blocked while unpaid fines exceed the library threshold ($10.00).'}
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="rounded-md border border-border-subtle bg-bg-surface px-4 py-2 text-right">
-            <span className="block text-xs text-ink-muted">Unpaid balance</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="surface-card px-4 py-2 text-right">
+            <span className="block caption-5 text-txt-tertiary">Unpaid balance</span>
             <span
-              className={`font-mono text-lg font-semibold ${
-                unpaidTotal > 0 ? 'text-status-overdue-fg' : 'text-ink-primary'
+              className={`data-mono title-2 ${
+                unpaidTotal > 0 ? 'text-txt-error' : 'text-txt-primary'
               }`}
             >
               ${unpaidTotal.toFixed(2)}
@@ -155,7 +160,7 @@ export default function FinesPage() {
             aria-label="Filter fines by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-[44px] rounded-md border border-border-default bg-bg-surface px-3 text-sm text-ink-primary"
+            className="min-h-[44px] rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
           >
             <option value="">All statuses</option>
             <option value="unpaid">Unpaid</option>
@@ -165,22 +170,38 @@ export default function FinesPage() {
         </div>
       </div>
 
+      <div className="divider-h" />
+
       <div className="mt-6 space-y-4">
         {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+
+        {payTarget && (
+          <ConfirmBar
+            tone="warning"
+            title={`Record payment of $${payTarget.amount.toFixed(2)}`}
+            description={`Confirm desk payment received from ${payTarget.user.name}.`}
+            confirmLabel="Confirm payment"
+            isLoading={busyId === payTarget.id}
+            onConfirm={handlePayConfirm}
+            onCancel={() => setPayTarget(null)}
+          />
+        )}
 
         {waiveTarget && (
           <form
             onSubmit={handleWaiveSubmit}
-            className="rounded-md border border-border-strong bg-bg-surface p-5 shadow-raised"
+            className="surface-card space-y-4 p-6 shadow-raised"
           >
-            <h2 className="font-serif text-lg font-semibold text-ink-primary">
-              Waive ${waiveTarget.amount.toFixed(2)} fine for {waiveTarget.user.name}
-            </h2>
-            <p className="mt-1 text-sm text-ink-secondary">
-              A written reason is required and will be stored in the staff audit log.
-            </p>
-            <div className="mt-3">
-              <label htmlFor="waive-reason-input" className="block text-sm font-medium text-ink-primary">
+            <div>
+              <h2 className="heading-6 text-txt-primary">
+                Waive ${waiveTarget.amount.toFixed(2)} fine for {waiveTarget.user.name}
+              </h2>
+              <p className="mt-1 body-6 text-txt-secondary">
+                A written reason is required and will be stored in the staff audit log.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="waive-reason-input" className="block body-5 text-txt-primary">
                 Written reason
               </label>
               <textarea
@@ -191,16 +212,16 @@ export default function FinesPage() {
                 value={waiveReason}
                 onChange={(e) => setWaiveReason(e.target.value)}
                 placeholder="e.g. Patron returned item during library closure; fee waived per branch policy."
-                className="mt-1 w-full rounded-md border border-border-default bg-bg-canvas p-3 text-sm text-ink-primary focus:border-brand-primary focus:bg-bg-surface focus:outline-none focus:shadow-focus"
+                className="mt-2 w-full rounded-lg border border-line-secondary bg-surface-primary p-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               />
             </div>
-            <div className="mt-3 flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="submit" size="sm" isLoading={busyId === waiveTarget.id}>
                 Confirm waiver
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="tertiary"
                 size="sm"
                 onClick={() => {
                   setWaiveTarget(null);
@@ -214,53 +235,62 @@ export default function FinesPage() {
         )}
 
         {isLoading ? (
-          <p className="text-sm text-ink-muted">Loading fine records...</p>
+          <TableSkeleton rows={4} columns={isStaff ? 6 : 4} />
         ) : isError ? (
-          <Alert tone="error">Could not load fines. Please refresh.</Alert>
+          <Alert tone="error">Could not load fines. Refresh the page to retry.</Alert>
         ) : items.length === 0 ? (
-          <div className="rounded-md border border-border-subtle bg-bg-surface p-6">
-            <p className="text-sm text-ink-secondary">No fines matching the selected filter.</p>
+          <div className="surface-card flex flex-col items-start gap-3 p-8">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
+              <Receipt className="h-5 w-5" weight="regular" aria-hidden="true" />
+            </span>
+            <p className="title-3 text-txt-primary">No fines matching the selected filter</p>
+            <p className="body-6 text-txt-secondary">
+              Any overdue, lost, or damaged item charges appear in this ledger.
+            </p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-            <table className="w-full border-collapse text-left text-sm">
+          <div className="surface-card overflow-x-auto">
+            <table className="data-table w-full border-collapse text-left body-6">
               <thead>
-                <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
                   {isStaff && <th className="px-4 py-3">Member</th>}
-                  <th className="px-4 py-3">Item / Reason</th>
+                  <th className="px-4 py-3">Item and reason</th>
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Notes</th>
-                  {isStaff && <th className="px-4 py-3 text-right">Desk Action</th>}
+                  {isStaff && <th className="px-4 py-3 text-right">Desk action</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-subtle">
+              <tbody>
                 {items.map((fine) => (
-                  <tr key={fine.id}>
+                  <tr
+                    key={fine.id}
+                    className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                  >
                     {isStaff && (
                       <td className="px-4 py-3">
-                        <p className="font-medium text-ink-primary">{fine.user.name}</p>
-                        <p className="font-mono text-xs text-ink-muted">
+                        <p className="body-5 text-txt-primary">{fine.user.name}</p>
+                        <p className="data-mono caption-5 text-txt-tertiary">
                           {fine.user.memberProfile?.memberNo ?? fine.user.email}
                         </p>
                       </td>
                     )}
                     <td className="px-4 py-3">
-                      <p className="font-medium text-ink-primary">
+                      <p className="body-5 text-txt-primary">
                         {fine.bookTitle ?? 'Account charge'}
                       </p>
-                      <p className="text-xs capitalize text-ink-muted">
+                      <p className="caption-5 capitalize text-txt-tertiary">
                         {fine.reason}
                         {fine.copyBarcode ? ` · ${fine.copyBarcode}` : ''}
                       </p>
                     </td>
-                    <td className="px-4 py-3 font-mono font-semibold text-ink-primary">
+                    <td className="px-4 py-3 data-mono body-4 text-txt-primary">
                       ${fine.amount.toFixed(2)}
                     </td>
                     <td className="px-4 py-3">
                       <StatusChip tone={fineTone[fine.status]} label={fine.status} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink-secondary">
+                    <td className="px-4 py-3 caption-5 text-txt-secondary">
                       {fine.status === 'waived' && fine.waiveReason
                         ? `Waived: ${fine.waiveReason}`
                         : fine.status === 'paid' && fine.paidAt
@@ -270,21 +300,27 @@ export default function FinesPage() {
                     {isStaff && (
                       <td className="px-4 py-3 text-right">
                         {fine.status === 'unpaid' && (
-                          <div className="inline-flex gap-2">
+                          <div className="inline-flex flex-wrap justify-end gap-2">
                             <Button
                               size="sm"
                               isLoading={busyId === fine.id}
-                              onClick={() => handlePay(fine)}
+                              onClick={() => {
+                                setWaiveTarget(null);
+                                setPayTarget(fine);
+                              }}
                             >
-                              <Banknote className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                              <Money className="h-4 w-4" weight="regular" aria-hidden="true" />
                               Mark paid
                             </Button>
                             <Button
-                              variant="outline"
+                              variant="tertiary"
                               size="sm"
-                              onClick={() => setWaiveTarget(fine)}
+                              onClick={() => {
+                                setPayTarget(null);
+                                setWaiveTarget(fine);
+                              }}
                             >
-                              <ShieldOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                              <Prohibit className="h-4 w-4" weight="regular" aria-hidden="true" />
                               Waive
                             </Button>
                           </div>

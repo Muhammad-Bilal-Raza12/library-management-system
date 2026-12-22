@@ -47,11 +47,11 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-      <div className="max-w-md">
-        <h1 className="font-serif text-xl font-semibold text-ink-primary">Reset your password</h1>
-        <p className="mt-2 text-sm text-ink-secondary">
-          Enter the email address linked to your library card. We will send a one-time reset link
+    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-12">
+      <div className="surface-card max-w-md p-6 md:p-8">
+        <h1 className="heading-4 text-txt-primary">Reset your password</h1>
+        <p className="mt-2 body-6 text-txt-secondary">
+          Enter the email address linked to your library card. We will send a single use reset link
           valid for 1 hour.
         </p>
 
@@ -73,10 +73,12 @@ export default function ForgotPasswordPage() {
           </Button>
         </form>
 
-        <p className="mt-6 text-sm text-ink-secondary">
+        <div className="divider-h my-6" />
+
+        <p className="body-6 text-txt-secondary">
           <Link
             href="/login"
-            className="font-medium text-brand-primary underline-offset-2 hover:underline"
+            className="body-4 text-txt-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
           >
             Return to sign in
           </Link>

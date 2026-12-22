@@ -1,7 +1,18 @@
-import React from 'react';
-import { Loader2 } from 'lucide-react';
+'use client';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
+import React from 'react';
+import { CircleNotch } from '@phosphor-icons/react';
+
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'error'
+  | 'warning'
+  | 'outline'
+  | 'danger'
+  | 'ghost';
+
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -12,36 +23,74 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand-primary text-ink-inverse border border-brand-primary hover:bg-brand-primaryHover active:bg-brand-primaryHover',
+    'bg-action-primary text-txt-on-primary border border-line-action-primary hover:bg-action-primary-hover active:bg-action-primary-click',
   secondary:
-    'bg-bg-subtle text-ink-primary border border-border-default hover:bg-bg-muted active:bg-bg-muted',
+    'bg-action-secondary text-txt-primary border border-line-action-secondary hover:bg-action-secondary-hover active:bg-action-secondary-click',
+  tertiary:
+    'bg-action-tertiary text-txt-primary border border-line-secondary hover:bg-action-tertiary-hover active:bg-action-tertiary-click',
   outline:
-    'bg-bg-surface text-ink-primary border border-border-default hover:border-border-strong hover:bg-bg-subtle',
+    'bg-action-tertiary text-txt-primary border border-line-secondary hover:bg-action-tertiary-hover active:bg-action-tertiary-click',
+  error:
+    'bg-action-error text-txt-on-error border border-line-error hover:bg-action-error-hover active:bg-action-error-click',
   danger:
-    'bg-status-overdue-fg text-ink-inverse border border-status-overdue-fg hover:opacity-90 active:opacity-95',
+    'bg-action-error text-txt-on-error border border-line-error hover:bg-action-error-hover active:bg-action-error-click',
+  warning:
+    'bg-action-warning text-txt-on-warning border border-line-warning hover:bg-action-warning-hover active:bg-action-warning-click',
   ghost:
-    'bg-transparent text-ink-secondary border border-transparent hover:bg-bg-subtle hover:text-ink-primary',
+    'bg-transparent text-txt-secondary border border-transparent hover:bg-surface-secondary hover:text-txt-primary active:bg-surface-secondary-hover',
+};
+
+const disabledClasses: Record<ButtonVariant, string> = {
+  primary:
+    'disabled:bg-action-primary-disabled disabled:border-line-action-disabled disabled:text-txt-primary-disabled',
+  secondary:
+    'disabled:bg-action-secondary-disabled disabled:border-line-primary-disabled disabled:text-txt-primary-disabled',
+  tertiary:
+    'disabled:bg-action-tertiary-disabled disabled:border-line-primary-disabled disabled:text-txt-primary-disabled',
+  outline:
+    'disabled:bg-action-tertiary-disabled disabled:border-line-primary-disabled disabled:text-txt-primary-disabled',
+  error:
+    'disabled:bg-action-error-disabled disabled:border-line-error-disabled disabled:text-txt-error-disabled',
+  danger:
+    'disabled:bg-action-error-disabled disabled:border-line-error-disabled disabled:text-txt-error-disabled',
+  warning:
+    'disabled:bg-action-warning-disabled disabled:border-line-warning-disabled disabled:text-txt-warning-disabled',
+  ghost: 'disabled:text-txt-primary-disabled',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-[44px] px-3 py-2 text-sm',
-  md: 'min-h-[44px] px-4 py-2 text-base',
-  lg: 'min-h-[48px] px-6 py-3 text-base',
+  sm: 'min-h-[44px] px-3 py-2 button-sm',
+  md: 'min-h-[44px] px-3 py-2 button-md',
+  lg: 'min-h-[48px] px-4 py-2 button-lg',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { variant = 'primary', size = 'md', isLoading = false, disabled, className = '', children, ...props },
+    {
+      variant = 'primary',
+      size = 'md',
+      isLoading = false,
+      disabled,
+      className = '',
+      children,
+      ...props
+    },
     ref,
   ) => {
+    const stateClasses = isLoading
+      ? 'cursor-wait opacity-90'
+      : `disabled:cursor-not-allowed disabled:active:scale-100 ${disabledClasses[variant]}`;
+
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        className={`inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:shadow-focus disabled:opacity-50 disabled:cursor-not-allowed ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-lg transition-[background-color,border-color,color,opacity,transform] duration-300 ease-curve active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${variantClasses[variant]} ${stateClasses} ${sizeClasses[size]} ${className}`}
         {...props}
       >
-        {isLoading && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
+        {isLoading && (
+          <CircleNotch className="h-4 w-4 animate-spin" weight="regular" aria-hidden="true" />
+        )}
         {children}
       </button>
     );

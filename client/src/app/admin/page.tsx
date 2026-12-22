@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { StatusChip } from '@/components/ui/StatusChip';
+import { PageHeaderSkeleton } from '@/components/ui/Skeleton';
 
 type AdminTab = 'settings' | 'categories' | 'staff' | 'audit';
 
@@ -194,15 +195,15 @@ export default function AdminPage() {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading administration...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="error" title="Administrator access required">
           System settings, staff management, and audit logs are restricted to administrators.
         </Alert>
@@ -211,23 +212,23 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
-      <div className="border-b border-border-subtle pb-5">
-        <h1 className="font-serif text-xl font-semibold text-ink-primary">
-          Library Administration
-        </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="pb-6">
+        <h1 className="heading-3 text-txt-primary">Library Administration</h1>
+        <p className="mt-1 body-6 text-txt-secondary">
           Configure loan rules, holiday dates, subject categories, staff accounts, and review the
           permanent staff audit log.
         </p>
       </div>
 
-      <div role="tablist" aria-label="Administration sections" className="mt-5 flex flex-wrap gap-2">
+      <div className="divider-h" />
+
+      <div role="tablist" aria-label="Administration sections" className="mt-6 flex flex-wrap gap-2">
         {(
           [
-            ['settings', 'Loan Rules & Holidays'],
+            ['settings', 'Loan rules & holidays'],
             ['categories', 'Categories'],
-            ['staff', 'Staff Accounts'],
+            ['staff', 'Staff accounts'],
             ['audit', 'Audit Log'],
           ] as Array<[AdminTab, string]>
         ).map(([id, label]) => (
@@ -240,10 +241,10 @@ export default function AdminPage() {
               setTab(id);
               setFeedback(null);
             }}
-            className={`min-h-[44px] rounded-md border px-4 text-sm font-medium ${
+            className={`min-h-[44px] rounded-lg border px-3 py-2 button-sm transition-[background-color,border-color,color,transform] duration-300 ease-curve active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
               tab === id
-                ? 'border-brand-primary bg-brand-primary text-ink-inverse'
-                : 'border-border-default bg-bg-surface text-ink-secondary hover:bg-bg-subtle'
+                ? 'border-line-action-primary bg-action-primary text-txt-on-primary'
+                : 'border-line-primary bg-surface-primary text-txt-secondary hover:border-line-secondary hover:bg-surface-secondary hover:text-txt-primary'
             }`}
           >
             {label}
@@ -251,13 +252,13 @@ export default function AdminPage() {
         ))}
       </div>
 
-      <div className="mt-6 space-y-5">
+      <div className="mt-6 space-y-6">
         {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
         {tab === 'settings' && (
           <form
             onSubmit={handleSaveSettings}
-            className="grid max-w-3xl grid-cols-1 gap-4 rounded-md border border-border-subtle bg-bg-surface p-6 sm:grid-cols-2"
+            className="surface-card grid max-w-3xl grid-cols-1 gap-4 p-6 sm:grid-cols-2"
           >
             <Input
               label="Loan period (days)"
@@ -305,14 +306,14 @@ export default function AdminPage() {
             />
             <div className="sm:col-span-2">
               <Input
-                label="Library holidays (comma-separated YYYY-MM-DD)"
+                label="Library holidays (separated by commas, YYYY-MM-DD)"
                 value={holidaysStr}
                 onChange={(e) => setHolidaysStr(e.target.value)}
                 placeholder="2026-12-25, 2027-01-01"
                 hint="Due dates landing on a listed holiday automatically advance to the next open day."
               />
             </div>
-            <div className="sm:col-span-2 pt-2">
+            <div className="pt-2 sm:col-span-2">
               <Button type="submit" isLoading={saving}>
                 Save policy settings
               </Button>
@@ -321,12 +322,12 @@ export default function AdminPage() {
         )}
 
         {tab === 'categories' && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <form
               onSubmit={handleCreateCategory}
-              className="flex max-w-lg items-end gap-3 rounded-md border border-border-subtle bg-bg-surface p-4"
+              className="surface-card flex max-w-lg flex-wrap items-end gap-3 p-4"
             >
-              <div className="flex-1">
+              <div className="min-w-[200px] flex-1">
                 <Input
                   label="New category name"
                   required
@@ -339,19 +340,22 @@ export default function AdminPage() {
               </Button>
             </form>
 
-            <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-              <table className="w-full border-collapse text-left text-sm">
+            <div className="surface-card overflow-x-auto">
+              <table className="data-table w-full border-collapse text-left body-6">
                 <thead>
-                  <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
                     <th className="px-4 py-3">Category</th>
                     <th className="px-4 py-3 text-right">Titles</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border-subtle">
+                <tbody>
                   {categories.map((c) => (
-                    <tr key={c.id}>
-                      <td className="px-4 py-3 font-medium text-ink-primary">{c.name}</td>
-                      <td className="px-4 py-3 text-right font-mono">{c.bookCount}</td>
+                    <tr
+                      key={c.id}
+                      className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                    >
+                      <td className="px-4 py-3 body-5 text-txt-primary">{c.name}</td>
+                      <td className="px-4 py-3 text-right data-mono">{c.bookCount}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -364,11 +368,9 @@ export default function AdminPage() {
           <div className="space-y-6">
             <form
               onSubmit={handleCreateStaff}
-              className="grid max-w-3xl grid-cols-1 gap-4 rounded-md border border-border-subtle bg-bg-surface p-5 sm:grid-cols-2"
+              className="surface-card grid max-w-3xl grid-cols-1 gap-4 p-6 sm:grid-cols-2"
             >
-              <h2 className="font-serif text-lg font-semibold text-ink-primary sm:col-span-2">
-                Add Staff Account
-              </h2>
+              <h2 className="heading-6 text-txt-primary sm:col-span-2">Add staff account</h2>
               <Input
                 label="Full name"
                 required
@@ -391,14 +393,14 @@ export default function AdminPage() {
                 onChange={(e) => setStaffPassword(e.target.value)}
               />
               <div>
-                <label htmlFor="staff-role" className="block text-sm font-medium text-ink-primary">
+                <label htmlFor="staff-role" className="block body-5 text-txt-primary">
                   Role
                 </label>
                 <select
                   id="staff-role"
                   value={staffRole}
                   onChange={(e) => setStaffRole(e.target.value as 'librarian' | 'admin')}
-                  className="mt-1 min-h-[44px] w-full rounded-md border border-border-default bg-bg-surface px-3 text-sm"
+                  className="mt-1 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                 >
                   <option value="librarian">Librarian</option>
                   <option value="admin">Administrator</option>
@@ -411,22 +413,25 @@ export default function AdminPage() {
               </div>
             </form>
 
-            <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-              <table className="w-full border-collapse text-left text-sm">
+            <div className="surface-card overflow-x-auto">
+              <table className="data-table w-full border-collapse text-left body-6">
                 <thead>
-                  <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
                     <th className="px-4 py-3">Name</th>
                     <th className="px-4 py-3">Email</th>
                     <th className="px-4 py-3">Role</th>
                     <th className="px-4 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border-subtle">
+                <tbody>
                   {staff.map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-4 py-3 font-medium text-ink-primary">{s.name}</td>
-                      <td className="px-4 py-3 text-ink-secondary">{s.email}</td>
-                      <td className="px-4 py-3 font-mono text-xs uppercase">{s.role}</td>
+                    <tr
+                      key={s.id}
+                      className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                    >
+                      <td className="px-4 py-3 body-5 text-txt-primary">{s.name}</td>
+                      <td className="px-4 py-3 text-txt-secondary">{s.email}</td>
+                      <td className="px-4 py-3 data-mono caption-3 uppercase">{s.role}</td>
                       <td className="px-4 py-3">
                         <StatusChip
                           tone={s.status === 'active' ? 'available' : 'overdue'}
@@ -442,27 +447,30 @@ export default function AdminPage() {
         )}
 
         {tab === 'audit' && (
-          <div className="overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-            <table className="w-full border-collapse text-left text-sm">
+          <div className="surface-card overflow-x-auto">
+            <table className="data-table w-full border-collapse text-left body-6">
               <thead>
-                <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
                   <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Staff Member</th>
+                  <th className="px-4 py-3">Staff member</th>
                   <th className="px-4 py-3">Action</th>
                   <th className="px-4 py-3">Entity</th>
                   <th className="px-4 py-3">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border-subtle">
+              <tbody>
                 {auditLogs.map((log) => (
-                  <tr key={log.id}>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">
+                  <tr
+                    key={log.id}
+                    className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3 data-mono caption-5 text-txt-tertiary">
                       {new Date(log.at).toLocaleString('en-GB')}
                     </td>
-                    <td className="px-4 py-3 text-ink-primary">{log.actor.name}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-brand-primary">{log.action}</td>
-                    <td className="px-4 py-3 text-ink-secondary">{log.entity}</td>
-                    <td className="max-w-md truncate px-4 py-3 font-mono text-xs text-ink-muted">
+                    <td className="px-4 py-3 text-txt-primary">{log.actor.name}</td>
+                    <td className="px-4 py-3 data-mono caption-5 text-txt-info">{log.action}</td>
+                    <td className="px-4 py-3 text-txt-secondary">{log.entity}</td>
+                    <td className="max-w-md truncate px-4 py-3 data-mono caption-5 text-txt-tertiary">
                       {log.details ? JSON.stringify(log.details) : '—'}
                     </td>
                   </tr>

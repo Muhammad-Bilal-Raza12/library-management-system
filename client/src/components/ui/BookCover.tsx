@@ -10,11 +10,11 @@ interface BookCoverProps {
 }
 
 const ARCHIVAL_SPINE_STYLES = [
-  { bg: '#1B4332', fg: '#F8F6F1', border: '#143326', rule: '#9A4E24' },
-  { bg: '#2C3E35', fg: '#F8F6F1', border: '#1E2C25', rule: '#D3CBB9' },
-  { bg: '#6E3719', fg: '#F8F6F1', border: '#542912', rule: '#E4DED2' },
-  { bg: '#3B3731', fg: '#F8F6F1', border: '#292622', rule: '#C8A97E' },
-  { bg: '#ECE6DA', fg: '#1C1B18', border: '#D3CBB9', rule: '#1B4332' },
+  { bg: 'var(--core-primary-500)', fg: 'var(--core-grayscale-50)', border: 'var(--core-primary-800)', rule: 'var(--core-accent-300)' },
+  { bg: 'var(--core-secondary-700)', fg: 'var(--core-grayscale-50)', border: 'var(--core-secondary-900)', rule: 'var(--core-grayscale-200)' },
+  { bg: 'var(--core-accent-700)', fg: 'var(--core-grayscale-50)', border: 'var(--core-accent-900)', rule: 'var(--core-grayscale-150)' },
+  { bg: 'var(--core-grayscale-750)', fg: 'var(--core-grayscale-50)', border: 'var(--core-grayscale-850)', rule: 'var(--core-accent-200)' },
+  { bg: 'var(--core-grayscale-150)', fg: 'var(--core-grayscale-870)', border: 'var(--core-grayscale-450)', rule: 'var(--core-primary-500)' },
 ];
 
 function hashTitle(title: string): number {
@@ -26,63 +26,59 @@ function hashTitle(title: string): number {
 }
 
 const dimensions = {
-  sm: 'h-24 w-16',
-  md: 'h-32 w-22',
+  sm: 'h-28 w-20',
+  md: 'h-36 w-24',
   lg: 'h-72 w-48',
 };
 
 export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverProps) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [imgState, setImgState] = useState<'loading' | 'loaded' | 'error'>('loading');
   const style = ARCHIVAL_SPINE_STYLES[hashTitle(title) % ARCHIVAL_SPINE_STYLES.length];
   const primaryAuthor = authors[0] ?? 'Unknown author';
-
-  if (coverUrl && !imgFailed) {
-    return (
-      <div
-        className={`relative shrink-0 overflow-hidden rounded-sm border border-border-default bg-bg-subtle ${dimensions[size]}`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={coverUrl}
-          alt={`Cover of ${title}`}
-          loading="lazy"
-          onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover"
-        />
-      </div>
-    );
-  }
+  const showImage = Boolean(coverUrl) && imgState !== 'error';
 
   return (
     <div
       role="img"
-      aria-label={`Typographic cover for ${title} by ${primaryAuthor}`}
+      aria-label={`Cover for ${title} by ${primaryAuthor}`}
       style={{
         backgroundColor: style.bg,
         color: style.fg,
         borderColor: style.border,
       }}
-      className={`flex shrink-0 flex-col justify-between rounded-sm border p-2.5 select-none ${dimensions[size]}`}
+      className={`relative flex shrink-0 select-none flex-col justify-between overflow-hidden rounded-lg border p-2 ${dimensions[size]}`}
     >
-      <div
-        style={{ borderBottomColor: style.rule }}
-        className="border-b pb-1.5"
-      >
+      <div className="space-y-2">
         <p
-          className={`font-serif font-semibold leading-tight ${
-            size === 'lg' ? 'line-clamp-5 text-base' : 'line-clamp-3 text-xs'
-          }`}
+          className={
+            size === 'lg'
+              ? 'line-clamp-5 break-words title-3'
+              : 'line-clamp-4 break-words caption-4'
+          }
         >
           {title}
         </p>
+        <div
+          aria-hidden="true"
+          style={{ backgroundColor: style.rule }}
+          className="h-px w-full opacity-75"
+        />
       </div>
-      <p
-        className={`truncate font-sans opacity-85 ${
-          size === 'lg' ? 'text-xs' : 'text-[10px]'
-        }`}
-      >
-        {primaryAuthor}
-      </p>
+      <p className="truncate caption-5 opacity-90">{primaryAuthor}</p>
+
+      {showImage && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={coverUrl!}
+          alt={`Cover of ${title}`}
+          loading="lazy"
+          onLoad={() => setImgState('loaded')}
+          onError={() => setImgState('error')}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-curve ${
+            imgState === 'loaded' ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
     </div>
   );
 }

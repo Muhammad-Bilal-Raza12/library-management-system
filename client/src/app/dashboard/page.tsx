@@ -3,13 +3,14 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowsClockwise, Books } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { BookCover } from '@/components/ui/BookCover';
+import { PageHeaderSkeleton, SkeletonBlock } from '@/components/ui/Skeleton';
 
 interface LoanItem {
   id: string;
@@ -134,17 +135,17 @@ export default function DashboardPage() {
 
   if (authLoading) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
-        <p className="text-sm text-ink-muted">Loading your library account...</p>
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
+        <PageHeaderSkeleton />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-[1440px] px-4 py-10 md:px-8">
+      <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="info" title="Sign in to view your loans">
-          <Link href="/login" className="font-semibold underline">
+          <Link href="/login" className="body-4 underline">
             Sign in with your library card
           </Link>{' '}
           to view due dates, renew items, and check fines.
@@ -157,26 +158,28 @@ export default function DashboardPage() {
   const historyLoans = loansData?.history ?? [];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
         <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-brand-accent">
+          <p className="data-mono caption-3 uppercase text-txt-accent">
             {user.memberProfile?.memberNo ?? user.role}
           </p>
-          <h1 className="mt-1 font-serif text-xl font-semibold text-ink-primary">
+          <h1 className="mt-1 heading-3 text-txt-primary">
             {isStaff ? 'Operations & My Loans' : 'My Loans & Due Dates'}
           </h1>
         </div>
         {isStaff && (
           <Link
             href="/desk"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand-primary px-4 text-sm font-medium text-ink-inverse hover:bg-brand-primaryHover"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
           >
             Open Circulation Desk
-            <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
           </Link>
         )}
       </div>
+
+      <div className="divider-h" />
 
       {/* Staff live operational strip */}
       {isStaff && stats && (
@@ -185,19 +188,20 @@ export default function DashboardPage() {
             {[
               { label: 'Loans today', value: stats.loansToday ?? 0 },
               { label: 'Open loans', value: stats.openLoans ?? 0 },
-              { label: 'Overdue now', value: stats.overdueLoans ?? 0, warn: (stats.overdueLoans ?? 0) > 0 },
+              {
+                label: 'Overdue now',
+                value: stats.overdueLoans ?? 0,
+                warn: (stats.overdueLoans ?? 0) > 0,
+              },
               { label: 'Holds waiting', value: stats.reservationsWaiting ?? 0 },
               { label: 'Ready for pickup', value: stats.reservationsReady ?? 0 },
               { label: 'Unpaid fines', value: `$${(stats.unpaidFinesTotal ?? 0).toFixed(2)}` },
             ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-md border border-border-subtle bg-bg-surface p-4"
-              >
-                <p className="text-xs font-medium text-ink-muted">{item.label}</p>
+              <div key={item.label} className="surface-card p-4">
+                <p className="caption-4 text-txt-tertiary">{item.label}</p>
                 <p
-                  className={`mt-1 font-mono text-xl font-semibold ${
-                    item.warn ? 'text-status-overdue-fg' : 'text-ink-primary'
+                  className={`mt-2 data-mono heading-6 ${
+                    item.warn ? 'text-txt-error' : 'text-txt-primary'
                   }`}
                 >
                   {item.value}
@@ -208,118 +212,129 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {/* Member due-dates-first asymmetric layout */}
+      {/* Due dates first asymmetric layout */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section aria-label="Current loans" className="space-y-4 lg:col-span-8">
-          <h2 className="font-serif text-lg font-semibold text-ink-primary">
-            Checked Out ({activeLoans.length})
-          </h2>
+          <h2 className="heading-6 text-txt-primary">Checked out ({activeLoans.length})</h2>
 
           {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
           {loansLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <div className="h-28 rounded-md border border-border-subtle bg-bg-surface" />
-              <div className="h-28 rounded-md border border-border-subtle bg-bg-surface" />
+            <div className="space-y-3" aria-busy="true" aria-label="Loading active loans">
+              <SkeletonBlock className="h-28 w-full rounded-2xl" />
+              <SkeletonBlock className="h-28 w-full rounded-2xl" />
             </div>
           ) : loansError ? (
-            <Alert tone="error">Could not load your current loans. Please refresh the page.</Alert>
+            <Alert tone="error">Could not load your current loans. Refresh the page to retry.</Alert>
           ) : activeLoans.length === 0 ? (
-            <div className="rounded-md border border-border-subtle bg-bg-surface p-6">
-              <p className="text-sm text-ink-secondary">
-                You have no items checked out right now.
+            <div className="surface-card flex flex-col items-start gap-3 p-8">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
+                <Books className="h-5 w-5" weight="regular" aria-hidden="true" />
+              </span>
+              <p className="title-3 text-txt-primary">No active loans</p>
+              <p className="body-6 text-txt-secondary">
+                You have no items checked out right now. Search the catalog to find your next read.
               </p>
               <Link
                 href="/catalog"
-                className="mt-3 inline-flex min-h-[44px] items-center text-sm font-medium text-brand-primary underline"
+                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary hover:bg-action-tertiary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 Browse the catalog
+                <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
               </Link>
             </div>
           ) : (
-            <div className="divide-y divide-border-subtle rounded-md border border-border-subtle bg-bg-surface">
-              {activeLoans.map((loan) => {
+            <div className="surface-card overflow-hidden p-2">
+              {activeLoans.map((loan, idx) => {
                 const dueInfo = formatDueMicrocopy(loan.dueAt, loan.renewalsRemaining);
                 return (
-                  <div
-                    key={loan.id}
-                    className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex items-start gap-4">
-                      <BookCover
-                        title={loan.book.title}
-                        authors={loan.book.authors}
-                        coverUrl={loan.book.coverUrl}
-                        size="sm"
-                      />
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <StatusChip tone={dueInfo.tone} label={dueInfo.chip} />
-                          <span className="font-mono text-xs text-ink-muted">
-                            {loan.copy.barcode}
-                          </span>
+                  <React.Fragment key={loan.id}>
+                    {idx > 0 && <div className="divider-h my-1" />}
+                    <div className="flex flex-col gap-4 rounded-lg p-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-4">
+                        <BookCover
+                          title={loan.book.title}
+                          authors={loan.book.authors}
+                          coverUrl={loan.book.coverUrl}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusChip tone={dueInfo.tone} label={dueInfo.chip} />
+                            <span className="data-mono caption-5 text-txt-tertiary">
+                              {loan.copy.barcode}
+                            </span>
+                          </div>
+                          <Link
+                            href={`/books/${loan.book.id}`}
+                            className="mt-2 block title-2 text-txt-primary transition-colors duration-300 ease-curve hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                          >
+                            {loan.book.title}
+                          </Link>
+                          <p className="mt-1 body-6 text-txt-secondary">{dueInfo.text}</p>
                         </div>
-                        <Link
-                          href={`/books/${loan.book.id}`}
-                          className="mt-1.5 block font-serif text-lg font-semibold text-ink-primary hover:text-brand-primary hover:underline"
+                      </div>
+
+                      <div className="shrink-0">
+                        <Button
+                          variant="tertiary"
+                          size="sm"
+                          disabled={loan.renewalsRemaining <= 0 || dueInfo.tone === 'overdue'}
+                          isLoading={renewingId === loan.id}
+                          onClick={() => handleRenew(loan.id)}
                         >
-                          {loan.book.title}
-                        </Link>
-                        <p className="mt-0.5 text-sm text-ink-primary">{dueInfo.text}</p>
+                          <ArrowsClockwise className="h-4 w-4" weight="regular" aria-hidden="true" />
+                          Renew
+                        </Button>
                       </div>
                     </div>
-
-                    <div className="shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={loan.renewalsRemaining <= 0 || dueInfo.tone === 'overdue'}
-                        isLoading={renewingId === loan.id}
-                        onClick={() => handleRenew(loan.id)}
-                      >
-                        <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        Renew
-                      </Button>
-                    </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
           )}
 
           {/* Borrowing history */}
-          <div className="pt-6">
-            <h2 className="font-serif text-lg font-semibold text-ink-primary">
-              Borrowing History ({historyLoans.length})
+          <div className="space-y-3 pt-6">
+            <h2 className="heading-6 text-txt-primary">
+              Borrowing history ({historyLoans.length})
             </h2>
             {historyLoans.length === 0 ? (
-              <p className="mt-2 text-sm text-ink-muted">No returned loans recorded yet.</p>
+              <div className="surface-card p-6 body-6 text-txt-tertiary">
+                No returned loans recorded yet.
+              </div>
             ) : (
-              <div className="mt-3 overflow-x-auto rounded-md border border-border-subtle bg-bg-surface">
-                <table className="w-full border-collapse text-left text-sm">
+              <div className="surface-card overflow-x-auto">
+                <table className="data-table w-full border-collapse text-left body-6">
                   <thead>
-                    <tr className="border-b border-border-subtle bg-bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                      <th className="px-4 py-2.5">Title</th>
-                      <th className="px-4 py-2.5">Borrowed</th>
-                      <th className="px-4 py-2.5">Returned</th>
+                    <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
+                      <th className="px-4 py-3">Title</th>
+                      <th className="px-4 py-3">Borrowed</th>
+                      <th className="px-4 py-3">Returned</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border-subtle">
+                  <tbody>
                     {historyLoans.slice(0, 15).map((item) => (
-                      <tr key={item.id}>
-                        <td className="px-4 py-2.5 font-medium text-ink-primary">
-                          <Link href={`/books/${item.book.id}`} className="hover:underline">
+                      <tr
+                        key={item.id}
+                        className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                      >
+                        <td className="px-4 py-3 body-5 text-txt-primary">
+                          <Link
+                            href={`/books/${item.book.id}`}
+                            className="hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                          >
                             {item.book.title}
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 text-ink-secondary">
+                        <td className="px-4 py-3 text-txt-secondary">
                           {new Date(item.issuedAt).toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
                           })}
                         </td>
-                        <td className="px-4 py-2.5 text-ink-secondary">
+                        <td className="px-4 py-3 text-txt-secondary">
                           {item.returnedAt
                             ? new Date(item.returnedAt).toLocaleDateString('en-GB', {
                                 day: 'numeric',
@@ -338,27 +353,27 @@ export default function DashboardPage() {
         </section>
 
         {/* Side account summary rail */}
-        <aside className="space-y-4 lg:col-span-4">
-          <div className="rounded-md border border-border-subtle bg-bg-surface p-5">
-            <h2 className="font-serif text-lg font-semibold text-ink-primary">Account Summary</h2>
-            <dl className="mt-4 divide-y divide-border-subtle text-sm">
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-ink-secondary">Active loans</dt>
-                <dd className="font-mono font-semibold text-ink-primary">{activeLoans.length}</dd>
+        <aside className="lg:col-span-4">
+          <div className="surface-card p-6">
+            <h2 className="heading-6 text-txt-primary">Account summary</h2>
+            <dl className="mt-4">
+              <div className="flex items-center justify-between py-3 body-6">
+                <dt className="text-txt-secondary">Active loans</dt>
+                <dd className="data-mono body-4 text-txt-primary">{activeLoans.length}</dd>
               </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-ink-secondary">Active holds</dt>
-                <dd className="font-mono font-semibold text-ink-primary">
+              <div className="divider-h" />
+              <div className="flex items-center justify-between py-3 body-6">
+                <dt className="text-txt-secondary">Active holds</dt>
+                <dd className="data-mono body-4 text-txt-primary">
                   {stats?.activeReservations ?? 0}
                 </dd>
               </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-ink-secondary">Unpaid fines</dt>
+              <div className="divider-h" />
+              <div className="flex items-center justify-between py-3 body-6">
+                <dt className="text-txt-secondary">Unpaid fines</dt>
                 <dd
-                  className={`font-mono font-semibold ${
-                    (stats?.unpaidFinesTotal ?? 0) > 0
-                      ? 'text-status-overdue-fg'
-                      : 'text-ink-primary'
+                  className={`data-mono body-4 ${
+                    (stats?.unpaidFinesTotal ?? 0) > 0 ? 'text-txt-error' : 'text-txt-primary'
                   }`}
                 >
                   ${(stats?.unpaidFinesTotal ?? 0).toFixed(2)}
@@ -368,17 +383,17 @@ export default function DashboardPage() {
             <div className="mt-4 flex flex-col gap-2">
               <Link
                 href="/reservations"
-                className="inline-flex min-h-[44px] items-center justify-between rounded-md border border-border-default px-3.5 text-sm font-medium text-ink-primary hover:bg-bg-subtle"
+                className="inline-flex min-h-[44px] items-center justify-between rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-tertiary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 <span>View reservations</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
               </Link>
               <Link
                 href="/fines"
-                className="inline-flex min-h-[44px] items-center justify-between rounded-md border border-border-default px-3.5 text-sm font-medium text-ink-primary hover:bg-bg-subtle"
+                className="inline-flex min-h-[44px] items-center justify-between rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-tertiary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
               >
                 <span>View fines</span>
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
               </Link>
             </div>
           </div>
