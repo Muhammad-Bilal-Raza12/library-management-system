@@ -37,7 +37,9 @@ function AuthProviderInner({ children }: { children: React.ReactNode }) {
       await apiRequest('/auth/logout', { method: 'POST' }, false);
     } finally {
       queryClient.setQueryData(['auth', 'me'], null);
-      queryClient.invalidateQueries();
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== 'auth',
+      });
     }
   };
 

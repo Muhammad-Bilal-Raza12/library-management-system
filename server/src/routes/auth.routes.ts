@@ -3,18 +3,31 @@ import { z } from 'zod';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { validate } from '../middleware/validate';
-import { loginRateLimiter, passwordResetRateLimiter } from '../middleware/rateLimit';
+import {
+  loginRateLimiter,
+  otpResendRateLimiter,
+  otpVerifyRateLimiter,
+  passwordResetRateLimiter,
+} from '../middleware/rateLimit';
 import {
   cookieConfig,
+  getUserProfile,
   loginUser,
   logoutSession,
   refreshSession,
   registerMember,
   requestPasswordReset,
-  getUserProfile,
+  resendEmailOtp,
   resetPassword,
+  verifyEmailOtp,
 } from '../services/auth.service';
-import { sendSuccess } from '../utils/response';
+import {
+  completeGoogleOAuthCallback,
+  OAUTH_STATE_COOKIE_NAME,
+  OAUTH_STATE_TTL_MS,
+  startGoogleOAuth,
+} from '../services/googleAuth.service';
+import { AppError, sendSuccess } from '../utils/response';
 
 const router = Router();
 
@@ -34,6 +47,18 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
+const verifyEmailSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit verification code from your email.'),
+});
+
+const resendOtpSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+});
+
 const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
 });
@@ -46,8 +71,12 @@ const resetPasswordSchema = z.object({
     .max(128, 'Password is too long.'),
 });
 
+function useSecureCookies(): boolean {
+  return env.NODE_ENV === 'production' && env.APP_URL.startsWith('https://');
+}
+
 function setAuthCookies(res: Response, accessToken: string, refreshToken: string): void {
-  const isProd = env.NODE_ENV === 'production' && env.CLIENT_ORIGIN.startsWith('https://');
+  const isProd = useSecureCookies();
 
   res.cookie('access_token', accessToken, {
     httpOnly: true,
@@ -67,7 +96,7 @@ function setAuthCookies(res: Response, accessToken: string, refreshToken: string
 }
 
 function clearAuthCookies(res: Response): void {
-  const isProd = env.NODE_ENV === 'production' && env.CLIENT_ORIGIN.startsWith('https://');
+  const isProd = useSecureCookies();
 
   res.clearCookie('access_token', {
     httpOnly: true,
@@ -84,71 +113,82 @@ function clearAuthCookies(res: Response): void {
   });
 }
 
-/**
- * @openapi
- * /auth/register:
- *   post:
- *     summary: Register a new library member account
- *     tags: [Auth]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [name, email, password]
- *             properties:
- *               name: { type: string }
- *               email: { type: string, format: email }
- *               password: { type: string, minLength: 8 }
- *               phone: { type: string }
- *               address: { type: string }
- *     responses:
- *       201:
- *         description: Member registered and authenticated via httpOnly cookies
- *       400:
- *         description: Validation error
- *       409:
- *         description: Email already exists
- */
+function setOAuthStateCookie(res: Response, token: string): void {
+  res.cookie(OAUTH_STATE_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: useSecureCookies(),
+    sameSite: 'lax',
+    maxAge: OAUTH_STATE_TTL_MS,
+    path: '/api/auth/google',
+  });
+}
+
+function clearOAuthStateCookie(res: Response): void {
+  res.clearCookie(OAUTH_STATE_COOKIE_NAME, {
+    httpOnly: true,
+    secure: useSecureCookies(),
+    sameSite: 'lax',
+    path: '/api/auth/google',
+  });
+}
+
+router.get('/providers', (_req: Request, res: Response) => {
+  sendSuccess(res, { googleEnabled: env.IS_GOOGLE_CONFIGURED }, 200);
+});
+
 router.post(
   '/register',
   validate({ body: registerSchema }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const session = await registerMember(req.body);
-      setAuthCookies(res, session.accessToken, session.refreshToken);
-      sendSuccess(res, { user: session.user }, 201);
+      const result = await registerMember(req.body);
+      // Do not issue session cookies until email OTP is verified
+      clearAuthCookies(res);
+      sendSuccess(
+        res,
+        {
+          ...result,
+          message: result.emailSent
+            ? 'We sent a 6-digit verification code to your email. Enter it below to activate your account.'
+            : 'Your account was created, but we could not send the verification email right now. Please try resending in a minute.',
+        },
+        201,
+      );
     } catch (err) {
       next(err);
     }
   },
 );
 
-/**
- * @openapi
- * /auth/login:
- *   post:
- *     summary: Log in with email and password
- *     tags: [Auth]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [email, password]
- *             properties:
- *               email: { type: string, format: email }
- *               password: { type: string }
- *     responses:
- *       200:
- *         description: Authenticated and httpOnly session cookies set
- *       401:
- *         description: Invalid credentials
- *       429:
- *         description: Rate limit exceeded
- */
+router.post(
+  '/verify-email',
+  otpVerifyRateLimiter,
+  validate({ body: verifyEmailSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const session = await verifyEmailOtp(req.body);
+      setAuthCookies(res, session.accessToken, session.refreshToken);
+      sendSuccess(res, { user: session.user }, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  '/resend-otp',
+  otpResendRateLimiter,
+  validate({ body: resendOtpSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await resendEmailOtp(req.body.email);
+      sendSuccess(res, result, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 router.post(
   '/login',
   loginRateLimiter,
@@ -164,16 +204,63 @@ router.post(
   },
 );
 
-/**
- * @openapi
- * /auth/logout:
- *   post:
- *     summary: Log out and revoke the current refresh token
- *     tags: [Auth]
- *     responses:
- *       200:
- *         description: Session cleared
- */
+router.get('/google', (req: Request, res: Response) => {
+  try {
+    const { authUrl, stateCookieToken } = startGoogleOAuth(req.query.next);
+    setOAuthStateCookie(res, stateCookieToken);
+    res.redirect(authUrl);
+  } catch (err) {
+    const code = err instanceof AppError ? err.code.toLowerCase() : 'google_failed';
+    res.redirect(`${env.APP_URL}/login?error=${encodeURIComponent(code)}`);
+  }
+});
+
+router.get('/google/callback', async (req: Request, res: Response) => {
+  const stateCookieToken = req.cookies?.[OAUTH_STATE_COOKIE_NAME] as string | undefined;
+  clearOAuthStateCookie(res);
+
+  if (req.query.error) {
+    const reason =
+      req.query.error === 'access_denied' ? 'google_cancelled' : 'google_failed';
+    res.redirect(`${env.APP_URL}/login?error=${reason}`);
+    return;
+  }
+
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
+  const state = typeof req.query.state === 'string' ? req.query.state : '';
+
+  if (!code || !state) {
+    res.redirect(`${env.APP_URL}/login?error=google_failed`);
+    return;
+  }
+
+  try {
+    const { session, nextPath } = await completeGoogleOAuthCallback({
+      code,
+      state,
+      stateCookieToken,
+    });
+    setAuthCookies(res, session.accessToken, session.refreshToken);
+
+    const roleFallback =
+      session.user.role === 'admin'
+        ? '/admin'
+        : session.user.role === 'librarian'
+          ? '/desk'
+          : '/dashboard';
+    const destination = nextPath ?? roleFallback;
+    res.redirect(`${env.APP_URL}${destination}`);
+  } catch (err) {
+    console.error('[Google OAuth Callback Error]', {
+      code: err instanceof AppError ? err.code : 'UNKNOWN',
+      message: err instanceof Error ? err.message : String(err),
+    });
+    const codeParam =
+      err instanceof AppError ? err.code.toLowerCase() : 'google_failed';
+    res.redirect(`${env.APP_URL}/login?error=${encodeURIComponent(codeParam)}`);
+  }
+});
+
 router.post('/logout', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const refreshToken = req.cookies?.refresh_token as string | undefined;
@@ -185,18 +272,6 @@ router.post('/logout', async (req: Request, res: Response, next: NextFunction) =
   }
 });
 
-/**
- * @openapi
- * /auth/refresh:
- *   post:
- *     summary: Rotate refresh token and issue a fresh access token cookie
- *     tags: [Auth]
- *     responses:
- *       200:
- *         description: Session refreshed
- *       401:
- *         description: Missing, invalid, or revoked refresh token
- */
 router.post('/refresh', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const refreshToken = req.cookies?.refresh_token as string | undefined;
@@ -208,25 +283,6 @@ router.post('/refresh', async (req: Request, res: Response, next: NextFunction) 
   }
 });
 
-/**
- * @openapi
- * /auth/forgot-password:
- *   post:
- *     summary: Request a one-time password reset email link
- *     tags: [Auth]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [email]
- *             properties:
- *               email: { type: string, format: email }
- *     responses:
- *       200:
- *         description: Reset instructions sent if account exists
- */
 router.post(
   '/forgot-password',
   passwordResetRateLimiter,
@@ -249,28 +305,6 @@ router.post(
   },
 );
 
-/**
- * @openapi
- * /auth/reset-password:
- *   post:
- *     summary: Reset password using a one-time token
- *     tags: [Auth]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [token, newPassword]
- *             properties:
- *               token: { type: string }
- *               newPassword: { type: string, minLength: 8 }
- *     responses:
- *       200:
- *         description: Password updated and token invalidated
- *       400:
- *         description: Invalid or expired token
- */
 router.post(
   '/reset-password',
   validate({ body: resetPasswordSchema }),
@@ -286,19 +320,42 @@ router.post(
 );
 
 router.get('/session', async (req: Request, res: Response) => {
-  const token = req.cookies?.access_token as string | undefined;
-  if (!token) {
-    sendSuccess(res, { user: null }, 200);
-    return;
+  const accessToken = req.cookies?.access_token as string | undefined;
+  const refreshToken = req.cookies?.refresh_token as string | undefined;
+
+  if (accessToken) {
+    try {
+      const payload = jwt.verify(accessToken, env.JWT_ACCESS_SECRET) as {
+        sub?: string;
+        type?: string;
+      };
+      if (payload.type === 'access' && payload.sub) {
+        const user = await getUserProfile(payload.sub);
+        if (user.emailVerified) {
+          sendSuccess(res, { user }, 200);
+          return;
+        }
+        clearAuthCookies(res);
+        sendSuccess(res, { user: null }, 200);
+        return;
+      }
+    } catch {
+      // Fall through to refresh token cookie below
+    }
   }
-  try {
-    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { sub: string };
-    const user = await getUserProfile(payload.sub);
-    sendSuccess(res, { user }, 200);
-  } catch {
-    sendSuccess(res, { user: null }, 200);
+
+  if (refreshToken) {
+    try {
+      const session = await refreshSession(refreshToken);
+      setAuthCookies(res, session.accessToken, session.refreshToken);
+      sendSuccess(res, { user: session.user }, 200);
+      return;
+    } catch {
+      clearAuthCookies(res);
+    }
   }
+
+  sendSuccess(res, { user: null }, 200);
 });
 
 export default router;
-

@@ -103,6 +103,7 @@ export async function createMemberByStaff(
         name: input.name.trim(),
         email: normalizedEmail,
         passwordHash,
+        emailVerifiedAt: new Date(),
         role: UserRole.member,
         status: UserStatus.active,
         memberProfile: {

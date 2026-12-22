@@ -26,6 +26,8 @@ import adminRoutes from './routes/admin.routes';
 export function createApp() {
   const app = express();
 
+  app.set('trust proxy', 1);
+
   app.use(
     helmet({
       contentSecurityPolicy: false,
@@ -34,7 +36,14 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: env.CLIENT_ORIGIN,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (env.ALLOWED_ORIGINS_LIST.includes(normalized)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
     }),
   );

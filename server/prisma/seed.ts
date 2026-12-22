@@ -43,20 +43,44 @@ async function main() {
     });
   }
 
-  // 2. Demo accounts for every role
-  const adminHash = await argon2.hash('AdminPass123!');
-  const librarianHash = await argon2.hash('LibrarianPass123!');
-  const memberHash = await argon2.hash('MemberPass123!');
+  // 2. Demo accounts for every role (marked verified on seed; never use weak public defaults in production)
+  const isProd = process.env.NODE_ENV === 'production';
+  const weakPasswords = new Set(['AdminPass123!', 'LibrarianPass123!', 'MemberPass123!']);
+
+  function resolveSeedPassword(envKey: string, devFallback: string): string {
+    const fromEnv = process.env[envKey]?.trim();
+    if (fromEnv) {
+      if (isProd && (fromEnv.length < 12 || weakPasswords.has(fromEnv))) {
+        throw new Error(
+          `${envKey} must be at least 12 characters and must not use a known demo password in production.`,
+        );
+      }
+      return fromEnv;
+    }
+    if (isProd) {
+      throw new Error(
+        `Refusing to seed demo/staff accounts in production without ${envKey} set in environment variables.`,
+      );
+    }
+    return devFallback;
+  }
+
+  const adminHash = await argon2.hash(resolveSeedPassword('SEED_ADMIN_PASSWORD', 'AdminPass123!'));
+  const librarianHash = await argon2.hash(
+    resolveSeedPassword('SEED_LIBRARIAN_PASSWORD', 'LibrarianPass123!'),
+  );
+  const memberHash = await argon2.hash(resolveSeedPassword('SEED_MEMBER_PASSWORD', 'MemberPass123!'));
 
   const now = new Date();
 
   const adminUser = await prisma.user.upsert({
     where: { email: 'tariq.mahmood@alderoaklibrary.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Tariq Mahmood',
       email: 'tariq.mahmood@alderoaklibrary.org',
       passwordHash: adminHash,
+      emailVerifiedAt: now,
       role: UserRole.admin,
       status: UserStatus.active,
     },
@@ -64,11 +88,12 @@ async function main() {
 
   const librarianUser = await prisma.user.upsert({
     where: { email: 'nadia.farooq@alderoaklibrary.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Nadia Farooq',
       email: 'nadia.farooq@alderoaklibrary.org',
       passwordHash: librarianHash,
+      emailVerifiedAt: now,
       role: UserRole.librarian,
       status: UserStatus.active,
     },
@@ -76,11 +101,12 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'claire.whitaker@alderoaklibrary.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Claire Whitaker',
       email: 'claire.whitaker@alderoaklibrary.org',
       passwordHash: librarianHash,
+      emailVerifiedAt: now,
       role: UserRole.librarian,
       status: UserStatus.active,
     },
@@ -88,11 +114,12 @@ async function main() {
 
   const memberAmina = await prisma.user.upsert({
     where: { email: 'amina.siddiqui@example.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Amina Siddiqui',
       email: 'amina.siddiqui@example.org',
       passwordHash: memberHash,
+      emailVerifiedAt: now,
       role: UserRole.member,
       status: UserStatus.active,
       memberProfile: {
@@ -109,11 +136,12 @@ async function main() {
 
   const memberDaniel = await prisma.user.upsert({
     where: { email: 'daniel.okafor@example.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Daniel Okafor',
       email: 'daniel.okafor@example.org',
       passwordHash: memberHash,
+      emailVerifiedAt: now,
       role: UserRole.member,
       status: UserStatus.active,
       memberProfile: {
@@ -130,11 +158,12 @@ async function main() {
 
   const memberSana = await prisma.user.upsert({
     where: { email: 'sana.khalid@example.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Sana Khalid',
       email: 'sana.khalid@example.org',
       passwordHash: memberHash,
+      emailVerifiedAt: now,
       role: UserRole.member,
       status: UserStatus.active,
       memberProfile: {
@@ -151,11 +180,12 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'robert.chen@example.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Robert Chen',
       email: 'robert.chen@example.org',
       passwordHash: memberHash,
+      emailVerifiedAt: now,
       role: UserRole.member,
       status: UserStatus.suspended,
       memberProfile: {
@@ -172,11 +202,12 @@ async function main() {
 
   await prisma.user.upsert({
     where: { email: 'maria.gonzalez@example.org' },
-    update: {},
+    update: { emailVerifiedAt: now },
     create: {
       name: 'Maria Gonzalez',
       email: 'maria.gonzalez@example.org',
       passwordHash: memberHash,
+      emailVerifiedAt: now,
       role: UserRole.member,
       status: UserStatus.active,
       memberProfile: {
@@ -454,11 +485,13 @@ async function main() {
   console.log(
     `Seed complete: ${bookCount} books, ${copyCount} physical copies, ${authorCount} authors, ${userCount} users.`,
   );
-  console.log('Demo accounts:');
-  console.log('  Admin:     tariq.mahmood@alderoaklibrary.org / AdminPass123!');
-  console.log('  Librarian: nadia.farooq@alderoaklibrary.org / LibrarianPass123!');
-  console.log('  Member:    amina.siddiqui@example.org / MemberPass123!');
-  console.log('  Overdue:   daniel.okafor@example.org / MemberPass123!');
+  if (!isProd) {
+    console.log('Local development demo accounts (verified):');
+    console.log('  Admin:     tariq.mahmood@alderoaklibrary.org');
+    console.log('  Librarian: nadia.farooq@alderoaklibrary.org');
+    console.log('  Member:    amina.siddiqui@example.org');
+    console.log('  Overdue:   daniel.okafor@example.org');
+  }
 }
 
 main()

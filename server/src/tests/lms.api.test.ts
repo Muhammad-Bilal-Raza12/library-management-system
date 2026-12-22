@@ -19,6 +19,7 @@ async function cleanDb() {
   await prisma.book.deleteMany();
   await prisma.author.deleteMany();
   await prisma.category.deleteMany();
+  await prisma.emailVerificationOtp.deleteMany();
   await prisma.passwordResetToken.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.memberProfile.deleteMany();
@@ -55,15 +56,23 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
   async function seedActors() {
     const hash = await argon2.hash('TestPass123!');
     const futureExpiry = new Date(Date.now() + 180 * 86400000);
+    const verifiedAt = new Date();
 
     const admin = await prisma.user.create({
-      data: { name: 'Admin Tariq', email: 'admin@lms.test', passwordHash: hash, role: UserRole.admin },
+      data: {
+        name: 'Admin Tariq',
+        email: 'admin@lms.test',
+        passwordHash: hash,
+        emailVerifiedAt: verifiedAt,
+        role: UserRole.admin,
+      },
     });
     const librarian = await prisma.user.create({
       data: {
         name: 'Librarian Nadia',
         email: 'librarian@lms.test',
         passwordHash: hash,
+        emailVerifiedAt: verifiedAt,
         role: UserRole.librarian,
       },
     });
@@ -72,6 +81,7 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
         name: 'Amina Siddiqui',
         email: 'amina@lms.test',
         passwordHash: hash,
+        emailVerifiedAt: verifiedAt,
         role: UserRole.member,
         memberProfile: { create: { memberNo: 'MEM-2026-0001', membershipExpiry: futureExpiry } },
       },
@@ -81,6 +91,7 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
         name: 'Sana Khalid',
         email: 'sana@lms.test',
         passwordHash: hash,
+        emailVerifiedAt: verifiedAt,
         role: UserRole.member,
         memberProfile: { create: { memberNo: 'MEM-2026-0002', membershipExpiry: futureExpiry } },
       },
@@ -90,6 +101,7 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
         name: 'Suspended Member',
         email: 'suspended@lms.test',
         passwordHash: hash,
+        emailVerifiedAt: verifiedAt,
         role: UserRole.member,
         status: UserStatus.suspended,
         memberProfile: { create: { memberNo: 'MEM-2026-0003', membershipExpiry: futureExpiry } },

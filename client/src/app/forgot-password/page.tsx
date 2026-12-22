@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
           </h1>
           <p className="mt-2 text-base text-ink-muted">
             Enter the email linked to your library card. We will send a single use reset link valid
-            for 1 hour.
+            for 30 minutes.
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">

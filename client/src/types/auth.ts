@@ -15,6 +15,9 @@ export interface User {
   email: string;
   role: UserRole;
   status: UserStatus;
+  emailVerified?: boolean;
+  hasPassword?: boolean;
+  googleLinked?: boolean;
   createdAt: string;
   memberProfile: MemberProfile | null;
 }

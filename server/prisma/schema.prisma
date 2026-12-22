@@ -57,25 +57,28 @@ enum NotificationType {
 }
 
 model User {
-  id           String     @id @default(uuid())
-  name         String
-  email        String     @unique
-  passwordHash String     @map("password_hash")
-  role         UserRole   @default(member)
-  status       UserStatus @default(active)
-  createdAt    DateTime   @default(now()) @map("created_at")
-  updatedAt    DateTime   @updatedAt @map("updated_at")
+  id              String     @id @default(uuid())
+  name            String
+  email           String     @unique
+  passwordHash    String?    @map("password_hash")
+  googleId        String?    @unique @map("google_id")
+  emailVerifiedAt DateTime?  @map("email_verified_at")
+  role            UserRole   @default(member)
+  status          UserStatus @default(active)
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
 
   memberProfile       MemberProfile?
-  loans               Loan[]               @relation("MemberLoans")
-  issuedLoans         Loan[]               @relation("StaffIssuedLoans")
+  loans               Loan[]                 @relation("MemberLoans")
+  issuedLoans         Loan[]                 @relation("StaffIssuedLoans")
   reservations        Reservation[]
-  fines               Fine[]               @relation("MemberFines")
-  waivedFines         Fine[]               @relation("StaffWaivedFines")
+  fines               Fine[]                 @relation("MemberFines")
+  waivedFines         Fine[]                 @relation("StaffWaivedFines")
   notifications       Notification[]
   auditLogs           AuditLog[]
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
+  emailOtps           EmailVerificationOtp[]
 
   @@map("users")
 }
@@ -295,4 +298,19 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+model EmailVerificationOtp {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at")
+  attempts   Int       @default(0)
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("email_verification_otps")
 }

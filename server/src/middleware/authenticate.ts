@@ -11,6 +11,7 @@ export interface AuthenticatedUser {
   name: string;
   role: UserRole;
   status: UserStatus;
+  emailVerifiedAt: Date | null;
 }
 
 declare global {
@@ -52,11 +53,26 @@ export async function authenticate(
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, role: true, status: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        status: true,
+        emailVerifiedAt: true,
+      },
     });
 
     if (!user) {
       throw new AppError(401, 'UNAUTHORIZED', 'Account no longer exists.');
+    }
+
+    if (!user.emailVerifiedAt) {
+      throw new AppError(
+        403,
+        'EMAIL_NOT_VERIFIED',
+        'Please verify your email address before continuing.',
+      );
     }
 
     req.user = user;
@@ -80,9 +96,16 @@ export async function optionalAuthenticate(
     if (payload.type === 'access' && payload.sub) {
       const user = await prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { id: true, email: true, name: true, role: true, status: true },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          status: true,
+          emailVerifiedAt: true,
+        },
       });
-      if (user) req.user = user;
+      if (user && user.emailVerifiedAt) req.user = user;
     }
   } catch {
     // Ignore invalid/expired token on optional routes

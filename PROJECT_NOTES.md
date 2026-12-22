@@ -26,3 +26,13 @@ A full-stack Library Management System built as a monorepo with a Next.js fronte
 - **Frontend (`client/`)**: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm run start`
 - **Backend (`server/`)**: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`
 - **Database**: `npx prisma generate`, `npx prisma migrate deploy`, `npm run db:seed` (configured via environment variables; see `.env.example`)
+
+## Fix Progress (`fixes` branch)
+- **Phase 1 (Accounts & Email) — DONE**:
+  - Gmail SMTP via Nodemailer (`smtp.gmail.com:465` TLS default, App Password space-stripping, `EMAIL_FROM` defaults to `SMTP_USER`, no silent `jsonTransport` drop in production).
+  - Forgot password: 30-min expiry, normalized `APP_URL`, atomic single-use token, generic response with server-side error logging.
+  - Email OTP verification: hashed (`HMAC-SHA256`) 6-digit OTP, 10-min expiry, 5-attempt cap, 60s resend cooldown; `/verify-email` page; blocks unverified sign-in and member endpoints; `seed.ts` marks demo/staff verified and rejects weak/missing passwords in production.
+  - Google OAuth 2.0 / OIDC in Express (`google-auth-library` with PKCE + signed `state`/`nonce` + ID token verification), auto-creates `member` + library card, links verified emails, strips password before linking unverified `member` accounts, blocks unverified staff auto-link.
+  - Refresh-safe `GET /api/auth/session` rotates `refresh_token` when `access_token` is expired/missing.
+  - Migration `20261222150000_phase1_auth_email_oauth` applied to local `lms_dev` & `lms_test` (not yet run on live DB).
+  - Tests: 30/30 backend tests passing, client/server typecheck + lint + build passing.

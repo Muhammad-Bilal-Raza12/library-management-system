@@ -36,6 +36,7 @@ export async function createStaffAccount(
         name: input.name.trim(),
         email,
         passwordHash,
+        emailVerifiedAt: new Date(),
         role: input.role,
         status: UserStatus.active,
       },
