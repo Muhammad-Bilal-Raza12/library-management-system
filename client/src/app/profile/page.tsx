@@ -59,10 +59,10 @@ export default function ProfilePage() {
       <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="info" title="Sign in required">
           Please{' '}
-          <Link href="/login" className="body-4 underline">
+          <Link href="/login" className="font-semibold underline">
             sign in
           </Link>{' '}
-          to view or edit your library profile.
+          to view or edit your profile.
         </Alert>
       </div>
     );
@@ -98,83 +98,85 @@ export default function ProfilePage() {
     : null;
 
   return (
-    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-12">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="surface-card p-6 md:p-8 lg:col-span-6">
-          <h1 className="heading-4 text-txt-primary">Account &amp; Profile</h1>
-          <p className="mt-2 body-6 text-txt-secondary">
-            Keep your contact information current for due date reminders and hold notices.
-          </p>
+    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
+      <div className="border-b border-line pb-6">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          Profile
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Keep your contact details current for due date reminders and hold notices.
+        </p>
+      </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
-            {serverError && <Alert tone="error">{serverError}</Alert>}
-            {savedMessage && <Alert tone="success">{savedMessage}</Alert>}
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="space-y-4 lg:col-span-6"
+        >
+          {serverError && <Alert tone="error">{serverError}</Alert>}
+          {savedMessage && <Alert tone="success">{savedMessage}</Alert>}
 
-            <Input label="Full name" error={errors.name?.message} {...register('name')} />
+          <Input label="Full name" error={errors.name?.message} {...register('name')} />
 
-            {user.memberProfile && (
-              <>
-                <Input
-                  label="Phone number"
-                  type="tel"
-                  error={errors.phone?.message}
-                  {...register('phone')}
-                />
-                <Input
-                  label="Mailing address"
-                  error={errors.address?.message}
-                  {...register('address')}
-                />
-              </>
-            )}
+          {user.memberProfile && (
+            <>
+              <Input
+                label="Phone number"
+                type="tel"
+                error={errors.phone?.message}
+                {...register('phone')}
+              />
+              <Input
+                label="Mailing address"
+                error={errors.address?.message}
+                {...register('address')}
+              />
+            </>
+          )}
 
+          <div className="pt-2">
             <Button type="submit" isLoading={isSubmitting}>
               Save changes
             </Button>
-          </form>
-        </div>
+          </div>
+        </form>
 
         <aside className="lg:col-span-5 lg:col-start-8">
-          <div className="surface-card p-6">
-            <h2 className="heading-6 text-txt-primary">Library card</h2>
-            <dl className="mt-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 py-3 body-6">
-                <dt className="text-txt-secondary">Email</dt>
-                <dd className="break-all body-5 text-txt-primary">{user.email}</dd>
-              </div>
-              <div className="divider-h" />
-              <div className="flex items-center justify-between py-3 body-6">
-                <dt className="text-txt-secondary">Role</dt>
-                <dd className="data-mono caption-3 uppercase text-txt-primary">{user.role}</dd>
-              </div>
-              <div className="divider-h" />
-              <div className="flex items-center justify-between py-3 body-6">
-                <dt className="text-txt-secondary">Account status</dt>
-                <dd>
-                  <StatusChip
-                    tone={user.status === 'active' ? 'available' : 'overdue'}
-                    label={user.status === 'active' ? 'Active' : 'Suspended'}
-                  />
-                </dd>
-              </div>
-              {user.memberProfile && (
-                <>
-                  <div className="divider-h" />
-                  <div className="flex items-center justify-between py-3 body-6">
-                    <dt className="text-txt-secondary">Member number</dt>
-                    <dd className="data-mono body-5 text-txt-primary">
-                      {user.memberProfile.memberNo}
-                    </dd>
-                  </div>
-                  <div className="divider-h" />
-                  <div className="flex items-center justify-between py-3 body-6">
-                    <dt className="text-txt-secondary">Membership valid through</dt>
-                    <dd className="body-5 text-txt-primary">{expiryDate}</dd>
-                  </div>
-                </>
-              )}
-            </dl>
-          </div>
+          <h2 className="font-display text-xl font-bold text-ink">Library card</h2>
+          <dl className="mt-3 divide-y divide-line border-y border-line text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <dt className="text-ink-muted">Email</dt>
+              <dd className="break-all font-semibold text-ink">{user.email}</dd>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-ink-muted">Role</dt>
+              <dd className="capitalize font-semibold text-ink">{user.role}</dd>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <dt className="text-ink-muted">Status</dt>
+              <dd>
+                <StatusChip
+                  tone={user.status === 'active' ? 'available' : 'overdue'}
+                  label={user.status === 'active' ? 'Active' : 'Suspended'}
+                />
+              </dd>
+            </div>
+            {user.memberProfile && (
+              <>
+                <div className="flex items-center justify-between py-3">
+                  <dt className="text-ink-muted">Member number</dt>
+                  <dd className="font-semibold text-ink num-tabular">
+                    {user.memberProfile.memberNo}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-3">
+                  <dt className="text-ink-muted">Valid through</dt>
+                  <dd className="font-semibold text-ink">{expiryDate}</dd>
+                </div>
+              </>
+            )}
+          </dl>
         </aside>
       </div>
     </div>

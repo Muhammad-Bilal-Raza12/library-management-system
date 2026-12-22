@@ -6,15 +6,14 @@ interface BookCoverProps {
   title: string;
   authors: string[];
   coverUrl: string | null;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'grid';
 }
 
-const ARCHIVAL_SPINE_STYLES = [
-  { bg: 'var(--core-primary-500)', fg: 'var(--core-grayscale-50)', border: 'var(--core-primary-800)', rule: 'var(--core-accent-300)' },
-  { bg: 'var(--core-secondary-700)', fg: 'var(--core-grayscale-50)', border: 'var(--core-secondary-900)', rule: 'var(--core-grayscale-200)' },
-  { bg: 'var(--core-accent-700)', fg: 'var(--core-grayscale-50)', border: 'var(--core-accent-900)', rule: 'var(--core-grayscale-150)' },
-  { bg: 'var(--core-grayscale-750)', fg: 'var(--core-grayscale-50)', border: 'var(--core-grayscale-850)', rule: 'var(--core-accent-200)' },
-  { bg: 'var(--core-grayscale-150)', fg: 'var(--core-grayscale-870)', border: 'var(--core-grayscale-450)', rule: 'var(--core-primary-500)' },
+const SPINE_PALETTE = [
+  { bg: 'var(--book-1)', fg: 'var(--book-ink-1)' },
+  { bg: 'var(--book-2)', fg: 'var(--book-ink-2)' },
+  { bg: 'var(--book-3)', fg: 'var(--book-ink-3)' },
+  { bg: 'var(--book-4)', fg: 'var(--book-ink-4)' },
 ];
 
 function hashTitle(title: string): number {
@@ -26,14 +25,15 @@ function hashTitle(title: string): number {
 }
 
 const dimensions = {
-  sm: 'h-28 w-20',
+  sm: 'h-[120px] w-[88px]',
   md: 'h-36 w-24',
-  lg: 'h-72 w-48',
+  lg: 'h-80 w-56',
+  grid: 'aspect-[2/3] w-full',
 };
 
 export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverProps) {
   const [imgState, setImgState] = useState<'loading' | 'loaded' | 'error'>('loading');
-  const style = ARCHIVAL_SPINE_STYLES[hashTitle(title) % ARCHIVAL_SPINE_STYLES.length];
+  const style = SPINE_PALETTE[hashTitle(title) % SPINE_PALETTE.length];
   const primaryAuthor = authors[0] ?? 'Unknown author';
   const showImage = Boolean(coverUrl) && imgState !== 'error';
 
@@ -44,27 +44,39 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
       style={{
         backgroundColor: style.bg,
         color: style.fg,
-        borderColor: style.border,
       }}
-      className={`relative flex shrink-0 select-none flex-col justify-between overflow-hidden rounded-lg border p-2 ${dimensions[size]}`}
+      className={`relative flex shrink-0 select-none flex-col justify-between overflow-hidden rounded-sm ${
+        size === 'sm' ? 'p-2 pl-2.5' : 'p-3 pl-3.5'
+      } ${dimensions[size]}`}
     >
-      <div className="space-y-2">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1.5 bg-black/15"
+      />
+      <div className="min-w-0">
         <p
-          className={
-            size === 'lg'
-              ? 'line-clamp-5 break-words title-3'
-              : 'line-clamp-4 break-words caption-4'
-          }
+          className={`font-display font-semibold leading-tight break-words ${
+            size === 'lg' || size === 'grid'
+              ? 'line-clamp-5 text-lg'
+              : size === 'sm'
+                ? 'line-clamp-4 text-[11px] leading-[1.2]'
+                : 'line-clamp-4 text-xs'
+          }`}
         >
           {title}
         </p>
-        <div
-          aria-hidden="true"
-          style={{ backgroundColor: style.rule }}
-          className="h-px w-full opacity-75"
-        />
       </div>
-      <p className="truncate caption-5 opacity-90">{primaryAuthor}</p>
+      <p
+        className={`truncate opacity-90 ${
+          size === 'lg' || size === 'grid'
+            ? 'text-sm font-medium'
+            : size === 'sm'
+              ? 'text-[10px]'
+              : 'text-xs'
+        }`}
+      >
+        {primaryAuthor}
+      </p>
 
       {showImage && (
         /* eslint-disable-next-line @next/next/no-img-element */
@@ -74,7 +86,7 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
           loading="lazy"
           onLoad={() => setImgState('loaded')}
           onError={() => setImgState('error')}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-curve ${
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
             imgState === 'loaded' ? 'opacity-100' : 'opacity-0'
           }`}
         />

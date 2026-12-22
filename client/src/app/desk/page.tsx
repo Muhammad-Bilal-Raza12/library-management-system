@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowDownLeft, ArrowUpRight, Keyboard, Printer } from '@phosphor-icons/react';
+import { ArrowDownLeft, ArrowUpRight } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
+import { StaffShell } from '@/components/layout/StaffShell';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { StatusChip } from '@/components/ui/StatusChip';
@@ -41,7 +42,6 @@ export default function CirculationDeskPage() {
   const issueBarcodeRef = useRef<HTMLInputElement>(null);
   const returnBarcodeRef = useRef<HTMLInputElement>(null);
 
-  // Keyboard shortcuts: Alt+1 Issue, Alt+2 Return
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey && e.key === '1') {
@@ -75,8 +75,8 @@ export default function CirculationDeskPage() {
     return (
       <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="error" title="Staff access required">
-          The Circulation Desk is restricted to librarians and administrators.{' '}
-          <Link href="/login" className="body-4 underline">
+          The circulation desk is restricted to librarians and administrators.{' '}
+          <Link href="/login" className="font-semibold underline">
             Sign in with a staff account
           </Link>
           .
@@ -130,7 +130,6 @@ export default function CirculationDeskPage() {
         ...prev,
       ]);
 
-      // Clear only barcode so librarian can rapidly check out another book to the same patron
       setIssueBarcode('');
       issueBarcodeRef.current?.focus();
     } catch (err) {
@@ -216,24 +215,26 @@ export default function CirculationDeskPage() {
   };
 
   return (
-    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
+    <StaffShell>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <h1 className="heading-3 text-txt-primary">Circulation Desk</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-2 caption-5 text-txt-tertiary">
-            <Keyboard className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-            <span>Shortcuts: Alt+1 Issue copy · Alt+2 Return copy · Enter to submit</span>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
+            Circulation Desk
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Shortcuts: Alt+1 Issue copy · Alt+2 Return copy · Enter to submit
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-xl border border-line-primary bg-surface-primary p-1">
+        {/* Mode switcher as underline tabs (only one main button in form area) */}
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setMode('issue')}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 button-sm transition-[background-color,color,transform] duration-300 ease-curve active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
+            className={`inline-flex min-h-[40px] items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors ${
               mode === 'issue'
-                ? 'bg-action-primary text-txt-on-primary'
-                : 'text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary'
+                ? 'border-primary text-ink dark:border-accent'
+                : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
             <ArrowUpRight className="h-4 w-4" weight="regular" aria-hidden="true" />
@@ -242,10 +243,10 @@ export default function CirculationDeskPage() {
           <button
             type="button"
             onClick={() => setMode('return')}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 button-sm transition-[background-color,color,transform] duration-300 ease-curve active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
+            className={`inline-flex min-h-[40px] items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors ${
               mode === 'return'
-                ? 'bg-action-primary text-txt-on-primary'
-                : 'text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary'
+                ? 'border-primary text-ink dark:border-accent'
+                : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
             <ArrowDownLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
@@ -254,11 +255,8 @@ export default function CirculationDeskPage() {
         </div>
       </div>
 
-      <div className="divider-h" />
-
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left operational terminal */}
-        <section className="space-y-6 lg:col-span-7">
+      <div className="mt-8 grid grid-cols-1 gap-10 xl:grid-cols-12">
+        <section className="space-y-5 xl:col-span-7">
           {statusMessage && (
             <Alert tone={statusMessage.tone} title={statusMessage.title}>
               {statusMessage.detail}
@@ -266,17 +264,16 @@ export default function CirculationDeskPage() {
           )}
 
           {mode === 'issue' ? (
-            <form onSubmit={handleIssue} className="surface-card space-y-6 p-6 shadow-card">
+            <form onSubmit={handleIssue} className="space-y-5">
               <div>
-                <h2 className="heading-6 text-txt-primary">Issue physical copy</h2>
-                <p className="mt-1 body-6 text-txt-secondary">
-                  Scan or enter the patron member number and copy barcode. Eligibility rules are
-                  checked automatically inside a database transaction.
+                <h2 className="font-display text-xl font-bold text-ink">Issue physical copy</h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Scan or type the patron member number and copy barcode.
                 </p>
               </div>
 
               <div>
-                <label htmlFor="desk-member-no" className="block body-4 text-txt-primary">
+                <label htmlFor="desk-member-no" className="block text-sm font-semibold text-ink">
                   Member number
                 </label>
                 <input
@@ -286,13 +283,13 @@ export default function CirculationDeskPage() {
                   required
                   value={memberNo}
                   onChange={(e) => setMemberNo(e.target.value)}
-                  placeholder="e.g. MEM-2025-0001"
-                  className="mt-2 min-h-[48px] w-full rounded-lg border border-line-secondary bg-surface-canvas px-4 data-mono text-lg text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:bg-surface-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                  placeholder="MEM-2025-0001"
+                  className="mt-1.5 h-12 w-full rounded-md border border-line-strong bg-bg px-4 text-lg font-medium text-ink placeholder:text-ink-muted num-tabular focus-visible:border-primary"
                 />
               </div>
 
               <div>
-                <label htmlFor="desk-issue-barcode" className="block body-4 text-txt-primary">
+                <label htmlFor="desk-issue-barcode" className="block text-sm font-semibold text-ink">
                   Copy barcode
                 </label>
                 <input
@@ -302,8 +299,8 @@ export default function CirculationDeskPage() {
                   required
                   value={issueBarcode}
                   onChange={(e) => setIssueBarcode(e.target.value)}
-                  placeholder="e.g. AOML-001001"
-                  className="mt-2 min-h-[48px] w-full rounded-lg border border-line-secondary bg-surface-canvas px-4 data-mono text-lg text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:bg-surface-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                  placeholder="AOML-001001"
+                  className="mt-1.5 h-12 w-full rounded-md border border-line-strong bg-bg px-4 text-lg font-medium text-ink placeholder:text-ink-muted num-tabular focus-visible:border-primary"
                 />
               </div>
 
@@ -313,7 +310,7 @@ export default function CirculationDeskPage() {
                 </Button>
                 <Button
                   type="button"
-                  variant="tertiary"
+                  variant="ghost"
                   size="lg"
                   onClick={() => {
                     setMemberNo('');
@@ -327,17 +324,16 @@ export default function CirculationDeskPage() {
               </div>
             </form>
           ) : (
-            <form onSubmit={handleReturn} className="surface-card space-y-6 p-6 shadow-card">
+            <form onSubmit={handleReturn} className="space-y-5">
               <div>
-                <h2 className="heading-6 text-txt-primary">Return physical copy</h2>
-                <p className="mt-1 body-6 text-txt-secondary">
-                  Scan or enter the returning copy barcode. Overdue fines and waiting reservation
-                  holds are processed automatically.
+                <h2 className="font-display text-xl font-bold text-ink">Return physical copy</h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Scan or type the returning barcode. Fines and holds update automatically.
                 </p>
               </div>
 
               <div>
-                <label htmlFor="desk-return-barcode" className="block body-4 text-txt-primary">
+                <label htmlFor="desk-return-barcode" className="block text-sm font-semibold text-ink">
                   Copy barcode
                 </label>
                 <input
@@ -347,8 +343,8 @@ export default function CirculationDeskPage() {
                   required
                   value={returnBarcode}
                   onChange={(e) => setReturnBarcode(e.target.value)}
-                  placeholder="e.g. AOML-001001"
-                  className="mt-2 min-h-[48px] w-full rounded-lg border border-line-secondary bg-surface-canvas px-4 data-mono text-lg text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:bg-surface-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                  placeholder="AOML-001001"
+                  className="mt-1.5 h-12 w-full rounded-md border border-line-strong bg-bg px-4 text-lg font-medium text-ink placeholder:text-ink-muted num-tabular focus-visible:border-primary"
                 />
               </div>
 
@@ -359,56 +355,50 @@ export default function CirculationDeskPage() {
           )}
         </section>
 
-        {/* Right live session receipt tape */}
-        <aside className="lg:col-span-5">
-          <div className="surface-card overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="inline-flex items-center gap-2 title-4 text-txt-primary">
-                <Printer className="h-4 w-4 text-ico-subtle" weight="regular" aria-hidden="true" />
-                Session receipts ({receipts.length})
-              </span>
-              {receipts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setReceipts([])}
-                  className="inline-flex min-h-[44px] items-center rounded-lg px-2 caption-3 text-txt-tertiary transition-colors duration-300 ease-curve hover:bg-surface-secondary hover:text-txt-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  Clear tape
-                </button>
-              )}
-            </div>
-            <div className="divider-h" />
-
-            {receipts.length === 0 ? (
-              <p className="px-4 py-8 body-6 text-txt-tertiary">
-                Completed checkouts and returns from this desk session appear here immediately.
-              </p>
-            ) : (
-              <ul className="p-2">
-                {receipts.map((rec, idx) => (
-                  <React.Fragment key={rec.id}>
-                    {idx > 0 && <div className="divider-h my-1" />}
-                    <li className="rounded-lg p-3 body-6">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <StatusChip
-                          tone={rec.tone}
-                          label={rec.action === 'issue' ? 'Issued' : 'Returned'}
-                        />
-                        <span className="data-mono caption-5 text-txt-tertiary">
-                          {rec.barcode} · {rec.timestamp}
-                        </span>
-                      </div>
-                      <p className="mt-2 title-3 text-txt-primary">{rec.bookTitle}</p>
-                      <p className="caption-5 text-txt-secondary">{rec.memberLabel}</p>
-                      <p className="mt-1 caption-2 text-txt-primary">{rec.detail}</p>
-                    </li>
-                  </React.Fragment>
-                ))}
-              </ul>
+        <aside className="xl:col-span-5 xl:border-l xl:border-line xl:pl-8">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <h2 className="font-display text-lg font-bold text-ink">
+              Session receipts ({receipts.length})
+            </h2>
+            {receipts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setReceipts([])}
+                className="text-sm font-semibold text-ink-muted hover:text-ink"
+              >
+                Clear tape
+              </button>
             )}
           </div>
+
+          {receipts.length === 0 ? (
+            <p className="py-6 text-sm text-ink-muted">
+              Completed checkouts and returns from this shift appear here.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {receipts.map((rec) => (
+                <li key={rec.id} className="py-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <StatusChip
+                      tone={rec.tone}
+                      label={rec.action === 'issue' ? 'Issued' : 'Returned'}
+                    />
+                    <span className="text-xs text-ink-muted num-tabular">
+                      {rec.barcode} · {rec.timestamp}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 font-display text-base font-bold text-ink">
+                    {rec.bookTitle}
+                  </p>
+                  <p className="text-ink-muted">{rec.memberLabel}</p>
+                  <p className="mt-0.5 text-ink">{rec.detail}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </aside>
       </div>
-    </div>
+    </StaffShell>
   );
 }

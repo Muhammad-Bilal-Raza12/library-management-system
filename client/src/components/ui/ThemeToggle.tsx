@@ -11,8 +11,7 @@ export function ThemeToggle() {
 
   useEffect(() => {
     setMounted(true);
-    const isDark = document.documentElement.classList.contains('dark');
-    setDark(isDark);
+    setDark(document.documentElement.classList.contains('dark'));
   }, []);
 
   const toggle = () => {
@@ -30,24 +29,15 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
       aria-pressed={mounted ? dark : false}
-      className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-ico-secondary transition-[background-color,color,border-color,transform] duration-300 ease-curve hover:border-line-primary hover:bg-surface-secondary hover:text-ico-default active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+      className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-surface"
     >
-      <Sun
-        className={`h-5 w-5 transition-[opacity,transform] duration-500 ease-curve ${
-          mounted && dark ? 'scale-50 opacity-0 rotate-90' : 'scale-100 opacity-100 rotate-0'
-        }`}
-        weight="regular"
-        aria-hidden="true"
-      />
-      <Moon
-        className={`absolute h-5 w-5 transition-[opacity,transform] duration-500 ease-curve ${
-          mounted && dark ? 'scale-100 opacity-100 rotate-0' : 'scale-50 opacity-0 -rotate-90'
-        }`}
-        weight="regular"
-        aria-hidden="true"
-      />
+      {mounted && dark ? (
+        <Sun className="h-5 w-5" weight="regular" aria-hidden="true" />
+      ) : (
+        <Moon className="h-5 w-5" weight="regular" aria-hidden="true" />
+      )}
     </button>
   );
 }

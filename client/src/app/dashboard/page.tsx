@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, ArrowsClockwise, Books } from '@phosphor-icons/react';
+import { ArrowRight, ArrowsClockwise } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { StatusChip } from '@/components/ui/StatusChip';
@@ -35,9 +35,6 @@ interface DashboardStats {
   openLoans?: number;
   reservationsWaiting?: number;
   reservationsReady?: number;
-  totalBooks?: number;
-  availableCopies?: number;
-  activeMembers?: number;
 }
 
 function formatDueMicrocopy(dueAtStr: string, renewalsRemaining: number) {
@@ -145,7 +142,7 @@ export default function DashboardPage() {
     return (
       <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="info" title="Sign in to view your loans">
-          <Link href="/login" className="body-4 underline">
+          <Link href="/login" className="font-semibold underline">
             Sign in with your library card
           </Link>{' '}
           to view due dates, renew items, and check fines.
@@ -154,251 +151,213 @@ export default function DashboardPage() {
     );
   }
 
-  const activeLoans = loansData?.active ?? [];
+  const activeLoans = (loansData?.active ?? []).slice().sort(
+    (a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime(),
+  );
   const historyLoans = loansData?.history ?? [];
+  const unpaidTotal = stats?.unpaidFinesTotal ?? 0;
 
   return (
     <div className="mx-auto max-w-page px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
+      {/* Page header with top right action */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <p className="data-mono caption-3 uppercase text-txt-accent">
-            {user.memberProfile?.memberNo ?? user.role}
-          </p>
-          <h1 className="mt-1 heading-3 text-txt-primary">
-            {isStaff ? 'Operations & My Loans' : 'My Loans & Due Dates'}
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            My loans
           </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            {user.memberProfile?.memberNo
+              ? `Library card ${user.memberProfile.memberNo}`
+              : user.name}
+          </p>
         </div>
-        {isStaff && (
-          <Link
-            href="/desk"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-          >
-            Open Circulation Desk
-            <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
-          </Link>
-        )}
+
+        <Link
+          href={isStaff ? '/desk' : '/catalog'}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
+        >
+          {isStaff ? 'Open circulation desk' : 'Browse catalog'}
+          <ArrowRight className="h-4 w-4" weight="bold" aria-hidden="true" />
+        </Link>
       </div>
 
-      <div className="divider-h" />
+      {/* Due dates and fines first summary strip */}
+      <section
+        aria-label="Due dates and fines"
+        className="mt-6 flex flex-wrap items-stretch gap-x-10 gap-y-4 border-b border-line pb-6"
+      >
+        <div>
+          <p className="text-sm text-ink-muted">Next due</p>
+          <p className="mt-0.5 font-display text-2xl font-bold text-ink">
+            {activeLoans.length > 0
+              ? new Date(activeLoans[0].dueAt).toLocaleDateString('en-GB', {
+                  day: 'numeric',
+                  month: 'short',
+                })
+              : 'None'}
+          </p>
+        </div>
 
-      {/* Staff live operational strip */}
-      {isStaff && stats && (
-        <section aria-label="Live library counts" className="mt-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {[
-              { label: 'Loans today', value: stats.loansToday ?? 0 },
-              { label: 'Open loans', value: stats.openLoans ?? 0 },
-              {
-                label: 'Overdue now',
-                value: stats.overdueLoans ?? 0,
-                warn: (stats.overdueLoans ?? 0) > 0,
-              },
-              { label: 'Holds waiting', value: stats.reservationsWaiting ?? 0 },
-              { label: 'Ready for pickup', value: stats.reservationsReady ?? 0 },
-              { label: 'Unpaid fines', value: `$${(stats.unpaidFinesTotal ?? 0).toFixed(2)}` },
-            ].map((item) => (
-              <div key={item.label} className="surface-card p-4">
-                <p className="caption-4 text-txt-tertiary">{item.label}</p>
-                <p
-                  className={`mt-2 data-mono heading-6 ${
-                    item.warn ? 'text-txt-error' : 'text-txt-primary'
-                  }`}
-                >
-                  {item.value}
-                </p>
-              </div>
-            ))}
+        <div>
+          <p className="text-sm text-ink-muted">Unpaid fines</p>
+          <p
+            className={`mt-0.5 font-display text-2xl font-bold num-tabular ${
+              unpaidTotal > 0 ? 'text-danger' : 'text-ink'
+            }`}
+          >
+            ${unpaidTotal.toFixed(2)}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-sm text-ink-muted">Checked out</p>
+          <p className="mt-0.5 font-display text-2xl font-bold text-ink num-tabular">
+            {activeLoans.length}
+          </p>
+        </div>
+
+        <div>
+          <p className="text-sm text-ink-muted">Active holds</p>
+          <p className="mt-0.5 font-display text-2xl font-bold text-ink num-tabular">
+            {stats?.activeReservations ?? 0}
+          </p>
+        </div>
+
+        <div className="flex items-end gap-4 sm:ml-auto">
+          <Link
+            href="/fines"
+            className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+          >
+            View fines
+          </Link>
+          <Link
+            href="/reservations"
+            className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+          >
+            View reservations
+          </Link>
+        </div>
+      </section>
+
+      {/* Active loans sorted by soonest due date */}
+      <section aria-label="Current loans" className="mt-8 space-y-4">
+        <h2 className="font-display text-2xl font-bold text-ink">
+          Due soon and checked out ({activeLoans.length})
+        </h2>
+
+        {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
+
+        {loansLoading ? (
+          <div className="space-y-4" aria-busy="true">
+            <SkeletonBlock className="h-28 w-full" />
+            <SkeletonBlock className="h-28 w-full" />
           </div>
-        </section>
-      )}
-
-      {/* Due dates first asymmetric layout */}
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <section aria-label="Current loans" className="space-y-4 lg:col-span-8">
-          <h2 className="heading-6 text-txt-primary">Checked out ({activeLoans.length})</h2>
-
-          {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
-
-          {loansLoading ? (
-            <div className="space-y-3" aria-busy="true" aria-label="Loading active loans">
-              <SkeletonBlock className="h-28 w-full rounded-2xl" />
-              <SkeletonBlock className="h-28 w-full rounded-2xl" />
-            </div>
-          ) : loansError ? (
-            <Alert tone="error">Could not load your current loans. Refresh the page to retry.</Alert>
-          ) : activeLoans.length === 0 ? (
-            <div className="surface-card flex flex-col items-start gap-3 p-8">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
-                <Books className="h-5 w-5" weight="regular" aria-hidden="true" />
-              </span>
-              <p className="title-3 text-txt-primary">No active loans</p>
-              <p className="body-6 text-txt-secondary">
-                You have no items checked out right now. Search the catalog to find your next read.
-              </p>
-              <Link
-                href="/catalog"
-                className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary hover:bg-action-tertiary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              >
-                Browse the catalog
-                <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
-              </Link>
-            </div>
-          ) : (
-            <div className="surface-card overflow-hidden p-2">
-              {activeLoans.map((loan, idx) => {
-                const dueInfo = formatDueMicrocopy(loan.dueAt, loan.renewalsRemaining);
-                return (
-                  <React.Fragment key={loan.id}>
-                    {idx > 0 && <div className="divider-h my-1" />}
-                    <div className="flex flex-col gap-4 rounded-lg p-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-start gap-4">
-                        <BookCover
-                          title={loan.book.title}
-                          authors={loan.book.authors}
-                          coverUrl={loan.book.coverUrl}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <StatusChip tone={dueInfo.tone} label={dueInfo.chip} />
-                            <span className="data-mono caption-5 text-txt-tertiary">
-                              {loan.copy.barcode}
-                            </span>
-                          </div>
-                          <Link
-                            href={`/books/${loan.book.id}`}
-                            className="mt-2 block title-2 text-txt-primary transition-colors duration-300 ease-curve hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                          >
-                            {loan.book.title}
-                          </Link>
-                          <p className="mt-1 body-6 text-txt-secondary">{dueInfo.text}</p>
-                        </div>
+        ) : loansError ? (
+          <Alert tone="error">Could not load your current loans. Refresh to retry.</Alert>
+        ) : activeLoans.length === 0 ? (
+          <div className="border-y border-line py-8">
+            <p className="text-base text-ink-muted">You have no items checked out right now.</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line border-t border-b border-line">
+            {activeLoans.map((loan) => {
+              const dueInfo = formatDueMicrocopy(loan.dueAt, loan.renewalsRemaining);
+              return (
+                <li
+                  key={loan.id}
+                  className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-4">
+                    <BookCover
+                      title={loan.book.title}
+                      authors={loan.book.authors}
+                      coverUrl={loan.book.coverUrl}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusChip tone={dueInfo.tone} label={dueInfo.chip} />
+                        <span className="text-xs text-ink-muted num-tabular">
+                          {loan.copy.barcode}
+                        </span>
                       </div>
-
-                      <div className="shrink-0">
-                        <Button
-                          variant="tertiary"
-                          size="sm"
-                          disabled={loan.renewalsRemaining <= 0 || dueInfo.tone === 'overdue'}
-                          isLoading={renewingId === loan.id}
-                          onClick={() => handleRenew(loan.id)}
-                        >
-                          <ArrowsClockwise className="h-4 w-4" weight="regular" aria-hidden="true" />
-                          Renew
-                        </Button>
-                      </div>
-                    </div>
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Borrowing history */}
-          <div className="space-y-3 pt-6">
-            <h2 className="heading-6 text-txt-primary">
-              Borrowing history ({historyLoans.length})
-            </h2>
-            {historyLoans.length === 0 ? (
-              <div className="surface-card p-6 body-6 text-txt-tertiary">
-                No returned loans recorded yet.
-              </div>
-            ) : (
-              <div className="surface-card overflow-x-auto">
-                <table className="data-table w-full border-collapse text-left body-6">
-                  <thead>
-                    <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
-                      <th className="px-4 py-3">Title</th>
-                      <th className="px-4 py-3">Borrowed</th>
-                      <th className="px-4 py-3">Returned</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {historyLoans.slice(0, 15).map((item) => (
-                      <tr
-                        key={item.id}
-                        className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
+                      <Link
+                        href={`/books/${loan.book.id}`}
+                        className="mt-1.5 block font-display text-xl font-bold text-ink hover:text-primary hover:underline dark:hover:text-accent"
                       >
-                        <td className="px-4 py-3 body-5 text-txt-primary">
-                          <Link
-                            href={`/books/${item.book.id}`}
-                            className="hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                          >
-                            {item.book.title}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3 text-txt-secondary">
-                          {new Date(item.issuedAt).toLocaleDateString('en-GB', {
+                        {loan.book.title}
+                      </Link>
+                      <p className="mt-0.5 text-sm text-ink-muted">{dueInfo.text}</p>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 sm:pl-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loan.renewalsRemaining <= 0 || dueInfo.tone === 'overdue'}
+                      isLoading={renewingId === loan.id}
+                      onClick={() => handleRenew(loan.id)}
+                    >
+                      <ArrowsClockwise className="h-4 w-4" weight="regular" aria-hidden="true" />
+                      Renew
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* Borrowing history */}
+      <section aria-label="Borrowing history" className="mt-12 space-y-3">
+        <h2 className="font-display text-2xl font-bold text-ink">
+          Borrowing history ({historyLoans.length})
+        </h2>
+        {historyLoans.length === 0 ? (
+          <p className="text-sm text-ink-muted">No returned loans recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="font-semibold text-ink-muted">
+                  <th className="py-3 pr-4">Title</th>
+                  <th className="py-3 pr-4">Borrowed</th>
+                  <th className="py-3">Returned</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyLoans.slice(0, 15).map((item) => (
+                  <tr key={item.id} className="hover:bg-surface">
+                    <td className="py-3 pr-4 font-semibold text-ink">
+                      <Link href={`/books/${item.book.id}`} className="hover:underline">
+                        {item.book.title}
+                      </Link>
+                    </td>
+                    <td className="py-3 pr-4 text-ink-muted">
+                      {new Date(item.issuedAt).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </td>
+                    <td className="py-3 text-ink-muted">
+                      {item.returnedAt
+                        ? new Date(item.returnedAt).toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
-                          })}
-                        </td>
-                        <td className="px-4 py-3 text-txt-secondary">
-                          {item.returnedAt
-                            ? new Date(item.returnedAt).toLocaleDateString('en-GB', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                          })
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </section>
-
-        {/* Side account summary rail */}
-        <aside className="lg:col-span-4">
-          <div className="surface-card p-6">
-            <h2 className="heading-6 text-txt-primary">Account summary</h2>
-            <dl className="mt-4">
-              <div className="flex items-center justify-between py-3 body-6">
-                <dt className="text-txt-secondary">Active loans</dt>
-                <dd className="data-mono body-4 text-txt-primary">{activeLoans.length}</dd>
-              </div>
-              <div className="divider-h" />
-              <div className="flex items-center justify-between py-3 body-6">
-                <dt className="text-txt-secondary">Active holds</dt>
-                <dd className="data-mono body-4 text-txt-primary">
-                  {stats?.activeReservations ?? 0}
-                </dd>
-              </div>
-              <div className="divider-h" />
-              <div className="flex items-center justify-between py-3 body-6">
-                <dt className="text-txt-secondary">Unpaid fines</dt>
-                <dd
-                  className={`data-mono body-4 ${
-                    (stats?.unpaidFinesTotal ?? 0) > 0 ? 'text-txt-error' : 'text-txt-primary'
-                  }`}
-                >
-                  ${(stats?.unpaidFinesTotal ?? 0).toFixed(2)}
-                </dd>
-              </div>
-            </dl>
-            <div className="mt-4 flex flex-col gap-2">
-              <Link
-                href="/reservations"
-                className="inline-flex min-h-[44px] items-center justify-between rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-tertiary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              >
-                <span>View reservations</span>
-                <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/fines"
-                className="inline-flex min-h-[44px] items-center justify-between rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-tertiary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              >
-                <span>View fines</span>
-                <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </aside>
-      </div>
+        )}
+      </section>
     </div>
   );
 }

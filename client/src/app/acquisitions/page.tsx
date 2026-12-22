@@ -3,9 +3,10 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Books, Copy, Plus } from '@phosphor-icons/react';
+import { Archive, Copy, Plus } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
+import { StaffShell } from '@/components/layout/StaffShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
@@ -43,7 +44,6 @@ export default function AcquisitionsPage() {
     null,
   );
 
-  // New book form state
   const [isbn, setIsbn] = useState('');
   const [title, setTitle] = useState('');
   const [authorsStr, setAuthorsStr] = useState('');
@@ -54,7 +54,6 @@ export default function AcquisitionsPage() {
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Add copy form state
   const [barcode, setBarcode] = useState('');
   const [shelfLocation, setShelfLocation] = useState('');
   const [condition, setCondition] = useState('New');
@@ -183,21 +182,21 @@ export default function AcquisitionsPage() {
   const books = booksRes?.data ?? [];
 
   return (
-    <div className="mx-auto max-w-page px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
+    <StaffShell>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
-          <h1 className="heading-3 text-txt-primary">Acquisitions &amp; Holdings</h1>
-          <p className="mt-1 body-6 text-txt-secondary">
-            Catalog new titles, register barcoded physical copies, and archive retired holdings.
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
+            Acquisitions
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Add catalog titles, register barcoded copies, and archive retired holdings.
           </p>
         </div>
         <Button onClick={() => setShowAddBook((p) => !p)}>
-          <Plus className="h-4 w-4" weight="regular" aria-hidden="true" />
+          <Plus className="h-4 w-4" weight="bold" aria-hidden="true" />
           {showAddBook ? 'Close form' : 'Add new title'}
         </Button>
       </div>
-
-      <div className="divider-h" />
 
       <div className="mt-6 space-y-6">
         {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
@@ -217,9 +216,11 @@ export default function AcquisitionsPage() {
         {showAddBook && (
           <form
             onSubmit={handleCreateBook}
-            className="surface-card grid grid-cols-1 gap-4 p-6 md:grid-cols-2"
+            className="grid grid-cols-1 gap-4 rounded-md border border-line bg-surface p-6 md:grid-cols-2"
           >
-            <h2 className="heading-6 text-txt-primary md:col-span-2">New catalog title</h2>
+            <h2 className="font-display text-xl font-bold text-ink md:col-span-2">
+              New catalog title
+            </h2>
             <Input label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
             <Input
               label="ISBN"
@@ -236,14 +237,14 @@ export default function AcquisitionsPage() {
               placeholder="Martin Kleppmann"
             />
             <div>
-              <label htmlFor="acq-cat" className="block body-5 text-txt-primary">
+              <label htmlFor="acq-cat" className="block text-sm font-semibold text-ink">
                 Category
               </label>
               <select
                 id="acq-cat"
                 value={categoryId || meta?.categories[0]?.id || ''}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
               >
                 {(meta?.categories ?? []).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -272,7 +273,7 @@ export default function AcquisitionsPage() {
               />
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="acq-desc" className="block body-5 text-txt-primary">
+              <label htmlFor="acq-desc" className="block text-sm font-semibold text-ink">
                 Description
               </label>
               <textarea
@@ -280,12 +281,12 @@ export default function AcquisitionsPage() {
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-line-secondary bg-surface-primary p-3 body-6 text-txt-primary hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                className="mt-1.5 w-full rounded-md border border-line-strong bg-bg p-3 text-sm text-ink"
               />
             </div>
             <div className="md:col-span-2">
               <Button type="submit" isLoading={busy}>
-                Save title to catalog
+                Save title
               </Button>
             </div>
           </form>
@@ -294,9 +295,9 @@ export default function AcquisitionsPage() {
         {copyBookTarget && (
           <form
             onSubmit={handleAddCopy}
-            className="surface-card grid grid-cols-1 gap-4 p-6 shadow-raised md:grid-cols-4"
+            className="grid grid-cols-1 gap-4 rounded-md border border-line-strong bg-surface p-5 md:grid-cols-4"
           >
-            <h2 className="heading-6 text-txt-primary md:col-span-4">
+            <h2 className="font-display text-lg font-bold text-ink md:col-span-4">
               Add physical copy for {copyBookTarget.title}
             </h2>
             <Input
@@ -322,7 +323,7 @@ export default function AcquisitionsPage() {
               <Button type="submit" isLoading={busy}>
                 Add copy
               </Button>
-              <Button variant="tertiary" type="button" onClick={() => setCopyBookTarget(null)}>
+              <Button variant="outline" type="button" onClick={() => setCopyBookTarget(null)}>
                 Cancel
               </Button>
             </div>
@@ -335,7 +336,7 @@ export default function AcquisitionsPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by title, author, or ISBN"
+            placeholder="Title, author or ISBN"
           />
         </div>
 
@@ -344,58 +345,47 @@ export default function AcquisitionsPage() {
         ) : isError ? (
           <Alert tone="error">Could not load holdings.</Alert>
         ) : books.length === 0 ? (
-          <div className="surface-card flex flex-col items-start gap-3 p-8">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
-              <Books className="h-5 w-5" weight="regular" aria-hidden="true" />
-            </span>
-            <p className="title-3 text-txt-primary">No matching holdings</p>
-            <p className="body-6 text-txt-secondary">
-              Clear your search filter or add a new title to the catalog.
-            </p>
-          </div>
+          <p className="border-y border-line py-8 text-sm text-ink-muted">No matching holdings.</p>
         ) : (
-          <div className="surface-card overflow-x-auto">
-            <table className="data-table w-full border-collapse text-left body-6">
+          <div className="overflow-x-auto">
+            <table className="data-table w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
-                  <th className="px-4 py-3">Title and authors</th>
-                  <th className="px-4 py-3">ISBN</th>
-                  <th className="px-4 py-3">Copies</th>
-                  <th className="px-4 py-3">State</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                <tr className="font-semibold text-ink-muted">
+                  <th className="py-3 pr-4">Title and authors</th>
+                  <th className="py-3 pr-4">ISBN</th>
+                  <th className="py-3 pr-4">Copies</th>
+                  <th className="py-3 pr-4">State</th>
+                  <th className="py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {books.map((book) => (
-                  <tr
-                    key={book.id}
-                    className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
-                  >
-                    <td className="px-4 py-3">
+                  <tr key={book.id} className="hover:bg-surface">
+                    <td className="py-3.5 pr-4">
                       <Link
                         href={`/books/${book.id}`}
-                        className="title-3 text-txt-primary hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                        className="font-display text-base font-bold text-ink hover:underline"
                       >
                         {book.title}
                       </Link>
-                      <p className="caption-5 text-txt-tertiary">
+                      <p className="text-xs text-ink-muted">
                         {book.authors.map((a) => a.name).join(', ')} · {book.category.name}
                       </p>
                     </td>
-                    <td className="px-4 py-3 data-mono caption-5 text-txt-secondary">{book.isbn}</td>
-                    <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
-                      {book.availableCopies} / {book.totalCopies} avail
+                    <td className="py-3.5 pr-4 text-ink-muted num-tabular">{book.isbn}</td>
+                    <td className="py-3.5 pr-4 font-semibold text-ink num-tabular">
+                      {book.availableCopies} / {book.totalCopies}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-3.5 pr-4">
                       <StatusChip
                         tone={book.archived ? 'neutral' : 'available'}
                         label={book.archived ? 'Archived' : 'Active'}
                       />
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex flex-wrap justify-end gap-2">
+                    <td className="py-3.5 text-right">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-3">
                         <Button
-                          variant="tertiary"
+                          variant="outline"
                           size="sm"
                           onClick={() => {
                             setArchiveTarget(null);
@@ -406,17 +396,17 @@ export default function AcquisitionsPage() {
                           Add copy
                         </Button>
                         {!book.archived && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                          <button
+                            type="button"
                             onClick={() => {
                               setCopyBookTarget(null);
                               setArchiveTarget(book);
                             }}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-danger hover:bg-danger-bg"
                           >
                             <Archive className="h-4 w-4" weight="regular" aria-hidden="true" />
                             Archive
-                          </Button>
+                          </button>
                         )}
                       </div>
                     </td>
@@ -427,6 +417,6 @@ export default function AcquisitionsPage() {
           </div>
         )}
       </div>
-    </div>
+    </StaffShell>
   );
 }

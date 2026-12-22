@@ -1,16 +1,10 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Books,
-  CaretLeft,
-  CaretRight,
-  MagnifyingGlass,
-  SlidersHorizontal,
-} from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react';
 import { apiRequest } from '@/lib/api';
 import { BookCover } from '@/components/ui/BookCover';
 import { StatusChip } from '@/components/ui/StatusChip';
@@ -46,6 +40,8 @@ function CatalogContent() {
   const searchParams = useSearchParams();
 
   const [qInput, setQInput] = useState(searchParams.get('q') ?? '');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const q = searchParams.get('q') ?? '';
   const category = searchParams.get('category') ?? '';
   const available = searchParams.get('available') ?? '';
@@ -54,6 +50,24 @@ function CatalogContent() {
   const yearTo = searchParams.get('yearTo') ?? '';
   const sort = searchParams.get('sort') ?? 'title_asc';
   const page = Number(searchParams.get('page') ?? '1') || 1;
+
+  useEffect(() => {
+    setQInput(searchParams.get('q') ?? '');
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [drawerOpen]);
 
   const updateParams = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -90,33 +104,151 @@ function CatalogContent() {
 
   const books = data?.data ?? [];
   const pagination = data?.pagination;
+  const activeFilterCount = [q, category, available, language, yearFrom, yearTo].filter(Boolean).length;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateParams({ q: qInput.trim() || null });
   };
 
-  const hasActiveFilters = Boolean(q || category || available || language || yearFrom || yearTo);
+  const clearAll = () => {
+    setQInput('');
+    router.push('/catalog');
+    setDrawerOpen(false);
+  };
+
+  const filterControls = (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between border-b border-line pb-3">
+        <span className="font-display text-lg font-bold text-ink">Filters</span>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+
+      <div>
+        <label htmlFor="filter-availability" className="block text-sm font-semibold text-ink">
+          Availability
+        </label>
+        <select
+          id="filter-availability"
+          value={available}
+          onChange={(e) => updateParams({ available: e.target.value || null })}
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+        >
+          <option value="">All holdings</option>
+          <option value="true">Available on shelf</option>
+          <option value="false">Checked out or waitlist</option>
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="filter-category" className="block text-sm font-semibold text-ink">
+          Subject
+        </label>
+        <select
+          id="filter-category"
+          value={category}
+          onChange={(e) => updateParams({ category: e.target.value || null })}
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+        >
+          <option value="">All categories</option>
+          {(meta?.categories ?? []).map((cat) => (
+            <option key={cat.id} value={cat.name}>
+              {cat.parentName ? `${cat.parentName} / ${cat.name}` : cat.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="filter-language" className="block text-sm font-semibold text-ink">
+          Language
+        </label>
+        <select
+          id="filter-language"
+          value={language}
+          onChange={(e) => updateParams({ language: e.target.value || null })}
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+        >
+          <option value="">All languages</option>
+          {(meta?.languages ?? []).map((lang) => (
+            <option key={lang} value={lang}>
+              {lang}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <span className="block text-sm font-semibold text-ink">Publication year</span>
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
+          <input
+            type="number"
+            aria-label="Published from year"
+            placeholder="From"
+            value={yearFrom}
+            onChange={(e) => updateParams({ yearFrom: e.target.value || null })}
+            className="min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink placeholder:text-ink-muted"
+          />
+          <input
+            type="number"
+            aria-label="Published to year"
+            placeholder="To"
+            value={yearTo}
+            onChange={(e) => updateParams({ yearTo: e.target.value || null })}
+            className="min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink placeholder:text-ink-muted"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="filter-sort" className="block text-sm font-semibold text-ink">
+          Sort by
+        </label>
+        <select
+          id="filter-sort"
+          value={sort}
+          onChange={(e) => updateParams({ sort: e.target.value })}
+          className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-bg px-3 text-sm text-ink"
+        >
+          <option value="title_asc">Title (A to Z)</option>
+          <option value="title_desc">Title (Z to A)</option>
+          <option value="year_desc">Publication year (newest)</option>
+          <option value="year_asc">Publication year (oldest)</option>
+          <option value="newest">Recently cataloged</option>
+        </select>
+      </div>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-page px-4 py-8 md:px-8">
-      <div className="flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="heading-3 text-txt-primary">Library Catalog</h1>
-          <p className="mt-1 body-6 text-txt-secondary">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            Library Catalog
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted num-tabular">
             {pagination
-              ? `Showing ${books.length} of ${pagination.total} cataloged ${pagination.total === 1 ? 'title' : 'titles'}.`
-              : 'Search holdings by title, author, ISBN, or subject.'}
+              ? `Showing ${books.length} of ${pagination.total} ${pagination.total === 1 ? 'title' : 'titles'}`
+              : 'Browse titles, authors, ISBNs, and shelf availability.'}
           </p>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex w-full gap-2 md:max-w-lg">
-          <label htmlFor="catalog-search-input" className="sr-only">
-            Search catalog
-          </label>
-          <div className="relative flex-1">
+        <div className="flex w-full gap-2 md:max-w-lg">
+          <form onSubmit={handleSearchSubmit} className="relative flex flex-1 items-center">
+            <label htmlFor="catalog-search-input" className="sr-only">
+              Search catalog
+            </label>
             <MagnifyingGlass
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ico-subtle"
+              className="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted"
               weight="regular"
               aria-hidden="true"
             />
@@ -125,157 +257,79 @@ function CatalogContent() {
               type="search"
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
-              placeholder="Title, author, ISBN, or category"
-              className="min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary pl-10 pr-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+              placeholder="Title, author or ISBN"
+              className="min-h-[44px] w-full rounded-md border border-line-strong bg-bg pl-9 pr-24 text-sm text-ink placeholder:text-ink-muted"
             />
-          </div>
-          <Button type="submit" size="sm">
-            Search
-          </Button>
-        </form>
+            <button
+              type="submit"
+              className="absolute right-1 inline-flex h-9 items-center rounded-sm bg-primary px-3.5 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
+            >
+              Search
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm font-semibold text-ink hover:bg-surface lg:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4" weight="regular" aria-hidden="true" />
+            <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+          </button>
+        </div>
       </div>
 
-      <div className="divider-h" />
-
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Sticky filter rail */}
-        <aside aria-label="Catalog filters" className="lg:col-span-3">
-          <div className="surface-card sticky top-24 space-y-4 p-4">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 title-4 text-txt-primary">
-                <SlidersHorizontal className="h-4 w-4" weight="regular" aria-hidden="true" />
-                Filters
-              </span>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQInput('');
-                    router.push('/catalog');
-                  }}
-                  className="inline-flex min-h-[44px] items-center caption-3 text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-
-            <div className="divider-h" />
-
-            <div>
-              <label htmlFor="filter-availability" className="block caption-3 uppercase text-txt-tertiary">
-                Availability
-              </label>
-              <select
-                id="filter-availability"
-                value={available}
-                onChange={(e) => updateParams({ available: e.target.value || null })}
-                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+      {/* Mobile filter drawer */}
+      {drawerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Catalog filters"
+          className="fixed inset-0 z-50 flex lg:hidden"
+        >
+          <div
+            onClick={() => setDrawerOpen(false)}
+            className="fixed inset-0 bg-black/50"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 flex h-full w-80 max-w-[88vw] flex-col overflow-y-auto bg-bg p-5 shadow-pop">
+            <div className="mb-4 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close filters"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line-strong text-ink hover:bg-surface"
               >
-                <option value="">All holdings</option>
-                <option value="true">Available on shelf now</option>
-                <option value="false">Checked out or waitlist</option>
-              </select>
+                <X className="h-5 w-5" weight="regular" aria-hidden="true" />
+              </button>
             </div>
-
-            <div>
-              <label htmlFor="filter-category" className="block caption-3 uppercase text-txt-tertiary">
-                Subject and category
-              </label>
-              <select
-                id="filter-category"
-                value={category}
-                onChange={(e) => updateParams({ category: e.target.value || null })}
-                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              >
-                <option value="">All categories</option>
-                {(meta?.categories ?? []).map((cat) => (
-                  <option key={cat.id} value={cat.name}>
-                    {cat.parentName ? `${cat.parentName} / ${cat.name}` : cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="filter-language" className="block caption-3 uppercase text-txt-tertiary">
-                Language
-              </label>
-              <select
-                id="filter-language"
-                value={language}
-                onChange={(e) => updateParams({ language: e.target.value || null })}
-                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              >
-                <option value="">All languages</option>
-                {(meta?.languages ?? []).map((lang) => (
-                  <option key={lang} value={lang}>
-                    {lang}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <span className="block caption-3 uppercase text-txt-tertiary">
-                Publication year
-              </span>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  aria-label="Published from year"
-                  placeholder="From"
-                  value={yearFrom}
-                  onChange={(e) => updateParams({ yearFrom: e.target.value || null })}
-                  className="min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                />
-                <input
-                  type="number"
-                  aria-label="Published to year"
-                  placeholder="To"
-                  value={yearTo}
-                  onChange={(e) => updateParams({ yearTo: e.target.value || null })}
-                  className="min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary placeholder:text-txt-tertiary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="filter-sort" className="block caption-3 uppercase text-txt-tertiary">
-                Sort by
-              </label>
-              <select
-                id="filter-sort"
-                value={sort}
-                onChange={(e) => updateParams({ sort: e.target.value })}
-                className="mt-2 min-h-[44px] w-full rounded-lg border border-line-secondary bg-surface-primary px-3 body-6 text-txt-primary transition-colors duration-300 ease-curve hover:border-line-tertiary focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              >
-                <option value="title_asc">Title (A to Z)</option>
-                <option value="title_desc">Title (Z to A)</option>
-                <option value="year_desc">Publication year (newest)</option>
-                <option value="year_asc">Publication year (oldest)</option>
-                <option value="newest">Recently cataloged</option>
-              </select>
+            {filterControls}
+            <div className="mt-6 pt-4 border-t border-line">
+              <Button type="button" className="w-full" onClick={() => setDrawerOpen(false)}>
+                Show results
+              </Button>
             </div>
           </div>
+        </div>
+      )}
+
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        {/* Desktop left filter rail */}
+        <aside aria-label="Catalog filters" className="hidden lg:col-span-3 lg:block">
+          <div className="sticky top-24 pr-4">{filterControls}</div>
         </aside>
 
-        {/* Results list */}
+        {/* Right book grid */}
         <section aria-label="Catalog results" className="lg:col-span-9">
           {isLoading ? (
-            <div className="surface-card overflow-hidden p-2" aria-busy="true" aria-label="Loading catalog results">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <React.Fragment key={idx}>
-                  {idx > 0 && <div className="divider-h" />}
-                  <div className="flex gap-4 p-4">
-                    <SkeletonBlock className="h-24 w-16 shrink-0 rounded-lg" />
-                    <div className="flex-1 space-y-3 py-1">
-                      <SkeletonBlock className="h-6 w-2/3" />
-                      <SkeletonBlock className="h-4 w-1/3" />
-                      <SkeletonBlock className="h-4 w-1/2" />
-                    </div>
-                  </div>
-                </React.Fragment>
+                <div key={idx} className="space-y-3">
+                  <SkeletonBlock className="aspect-[2/3] w-full rounded-sm" />
+                  <SkeletonBlock className="h-5 w-4/5" />
+                  <SkeletonBlock className="h-4 w-1/2" />
+                  <SkeletonBlock className="h-5 w-1/3" />
+                </div>
               ))}
             </div>
           ) : isError ? (
@@ -283,115 +337,73 @@ function CatalogContent() {
               {error instanceof Error ? error.message : 'Check your connection and try again.'}
             </Alert>
           ) : books.length === 0 ? (
-            <div className="surface-card flex flex-col items-start gap-3 p-8">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
-                <Books className="h-5 w-5" weight="regular" aria-hidden="true" />
-              </span>
-              <h2 className="heading-6 text-txt-primary">No matching titles found</h2>
-              <p className="body-6 text-txt-secondary">
-                Try broadening your search terms or clearing one of the active filters.
+            <div className="border-y border-line py-12 text-center">
+              <h2 className="font-display text-2xl font-bold text-ink">No matching titles found</h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Try broader search terms or clear one of the active filters.
               </p>
-              <Button
-                variant="tertiary"
-                size="sm"
-                className="mt-2"
-                onClick={() => {
-                  setQInput('');
-                  router.push('/catalog');
-                }}
-              >
-                Reset catalog filters
+              <Button variant="outline" size="sm" className="mt-5" onClick={clearAll}>
+                Reset filters
               </Button>
             </div>
           ) : (
             <>
-              <div className="surface-card overflow-hidden p-2">
-                {books.map((book, idx) => {
+              <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+                {books.map((book) => {
                   const authorNames = book.authors.map((a) => a.name);
                   const isAvailable = book.availableCopies > 0;
                   return (
-                    <React.Fragment key={book.id}>
-                      {idx > 0 && <div className="divider-h my-1" />}
-                      <article className="flex flex-col gap-4 rounded-lg p-3 transition-colors duration-300 ease-curve hover:bg-surface-primary-hover sm:flex-row sm:items-start">
-                        <Link
-                          href={`/books/${book.id}`}
-                          className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                        >
-                          <BookCover
-                            title={book.title}
-                            authors={authorNames}
-                            coverUrl={book.coverUrl}
-                            size="sm"
+                    <article key={book.id} className="flex flex-col">
+                      <Link
+                        href={`/books/${book.id}`}
+                        className="group block overflow-hidden rounded-sm transition-transform duration-150 hover:-translate-y-1"
+                      >
+                        <BookCover
+                          title={book.title}
+                          authors={authorNames}
+                          coverUrl={book.coverUrl}
+                          size="grid"
+                        />
+                      </Link>
+
+                      <div className="mt-3 flex flex-1 flex-col gap-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <StatusChip
+                            tone={isAvailable ? 'available' : 'dueSoon'}
+                            label={
+                              isAvailable
+                                ? `${book.availableCopies} available`
+                                : 'All copies out'
+                            }
                           />
-                        </Link>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <Link
-                              href={`/books/${book.id}`}
-                              className="title-2 text-txt-primary transition-colors duration-300 ease-curve hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                            >
-                              {book.title}
-                            </Link>
-                            <StatusChip
-                              tone={isAvailable ? 'available' : 'dueSoon'}
-                              label={
-                                isAvailable
-                                  ? `${book.availableCopies} of ${book.totalCopies} available`
-                                  : 'All copies out'
-                              }
-                            />
-                          </div>
-
-                          <p className="mt-1 body-6 text-txt-secondary">
-                            {authorNames.join(', ') || 'Unknown author'}
-                          </p>
-
-                          <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 caption-5 text-txt-tertiary">
-                            <div>
-                              <dt className="sr-only">Category</dt>
-                              <dd className="caption-4 text-txt-secondary">{book.category.name}</dd>
-                            </div>
-                            {book.year && (
-                              <div>
-                                <dt className="sr-only">Year</dt>
-                                <dd className="data-mono">{book.year}</dd>
-                              </div>
-                            )}
-                            <div>
-                              <dt className="sr-only">Language</dt>
-                              <dd>{book.language}</dd>
-                            </div>
-                            <div>
-                              <dt className="inline">ISBN </dt>
-                              <dd className="inline data-mono">{book.isbn}</dd>
-                            </div>
-                            {book.shelfLocation && (
-                              <div>
-                                <dt className="inline">Shelf </dt>
-                                <dd className="inline data-mono text-txt-primary">
-                                  {book.shelfLocation}
-                                </dd>
-                              </div>
-                            )}
-                          </dl>
-
-                          {!isAvailable && book.earliestReturnDate && (
-                            <p className="mt-2 caption-4 text-txt-warning">
-                              Earliest expected return{' '}
-                              {new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
-                                weekday: 'short',
-                                day: 'numeric',
-                                month: 'short',
-                              })}
-                              {book.activeReservationsCount > 0
-                                ? ` · ${book.activeReservationsCount} waiting in queue`
-                                : ''}
-                            </p>
+                          {book.shelfLocation && (
+                            <span className="text-xs font-medium text-ink-muted num-tabular">
+                              {book.shelfLocation}
+                            </span>
                           )}
                         </div>
-                      </article>
-                    </React.Fragment>
+
+                        <Link
+                          href={`/books/${book.id}`}
+                          className="font-display text-lg font-bold leading-snug text-ink hover:text-primary hover:underline dark:hover:text-accent"
+                        >
+                          {book.title}
+                        </Link>
+                        <p className="text-sm text-ink-muted">
+                          {authorNames.join(', ') || 'Unknown author'}
+                        </p>
+                        <p className="mt-auto pt-1 text-xs text-ink-muted num-tabular">
+                          {book.category.name}
+                          {book.year ? ` · ${book.year}` : ''}
+                          {!isAvailable && book.earliestReturnDate
+                            ? ` · Back ${new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
+                                day: 'numeric',
+                                month: 'short',
+                              })}`
+                            : ''}
+                        </p>
+                      </div>
+                    </article>
                   );
                 })}
               </div>
@@ -399,29 +411,29 @@ function CatalogContent() {
               {pagination && pagination.totalPages > 1 && (
                 <nav
                   aria-label="Catalog pagination"
-                  className="mt-6 flex flex-wrap items-center justify-between gap-4"
+                  className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6"
                 >
-                  <p className="body-6 text-txt-secondary data-mono">
+                  <p className="text-sm text-ink-muted num-tabular">
                     Page {pagination.page} of {pagination.totalPages}
                   </p>
                   <div className="flex gap-2">
                     <Button
-                      variant="tertiary"
+                      variant="outline"
                       size="sm"
                       disabled={pagination.page <= 1}
                       onClick={() => updateParams({ page: String(pagination.page - 1) })}
                     >
-                      <CaretLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
+                      <CaretLeft className="h-4 w-4" weight="bold" aria-hidden="true" />
                       Previous
                     </Button>
                     <Button
-                      variant="tertiary"
+                      variant="outline"
                       size="sm"
                       disabled={pagination.page >= pagination.totalPages}
                       onClick={() => updateParams({ page: String(pagination.page + 1) })}
                     >
                       Next
-                      <CaretRight className="h-4 w-4" weight="regular" aria-hidden="true" />
+                      <CaretRight className="h-4 w-4" weight="bold" aria-hidden="true" />
                     </Button>
                   </div>
                 </nav>

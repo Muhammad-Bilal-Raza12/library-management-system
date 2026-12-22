@@ -118,7 +118,7 @@ export default function BookDetailPage() {
         </Alert>
         <Link
           href="/catalog"
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary hover:bg-action-tertiary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-surface"
         >
           <ArrowLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
           Back to catalog
@@ -133,151 +133,155 @@ export default function BookDetailPage() {
     <div className="mx-auto max-w-page px-4 py-8 md:px-8">
       <Link
         href="/catalog"
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 body-5 text-txt-secondary transition-colors duration-300 ease-curve hover:bg-surface-secondary hover:text-txt-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+        className="inline-flex min-h-[40px] items-center gap-2 rounded-md px-2 text-sm font-semibold text-ink-muted hover:bg-surface hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" weight="regular" aria-hidden="true" />
         Back to catalog
       </Link>
 
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left column: Cover and reservation action */}
-        <aside className="lg:col-span-3">
-          <div className="flex flex-col items-start gap-6">
-            <BookCover
-              title={book.title}
-              authors={authorNames}
-              coverUrl={book.coverUrl}
-              size="lg"
-            />
+      <div className="mt-6 grid grid-cols-1 gap-10 lg:grid-cols-12">
+        {/* Cover & shelf availability */}
+        <aside className="flex flex-col items-start gap-6 lg:col-span-3">
+          <BookCover
+            title={book.title}
+            authors={authorNames}
+            coverUrl={book.coverUrl}
+            size="lg"
+          />
 
-            <div className="surface-card w-full p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="caption-3 uppercase text-txt-tertiary">Shelf status</span>
-                <StatusChip
-                  tone={book.availableCopies > 0 ? 'available' : 'dueSoon'}
-                  label={
-                    book.availableCopies > 0
-                      ? `${book.availableCopies} available`
-                      : 'No copies available'
-                  }
-                />
-              </div>
-
-              {book.availableCopies > 0 ? (
-                <p className="mt-3 body-6 text-txt-secondary">
-                  Pick up an available copy from the stacks and bring it to the circulation desk
-                  with your library card.
-                </p>
-              ) : (
-                <div className="mt-3 space-y-3">
-                  <p className="body-6 text-txt-secondary">
-                    No copies available.{' '}
-                    {book.waitingQueueCount === 0
-                      ? 'No one is waiting in the queue.'
-                      : `${book.waitingQueueCount} ${book.waitingQueueCount === 1 ? 'person is' : 'people are'} ahead in the queue.`}
-                  </p>
-                  {book.earliestReturnDate && (
-                    <p className="caption-5 text-txt-tertiary">
-                      Earliest expected return{' '}
-                      <span className="caption-4 text-txt-primary">
-                        {new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                        })}
-                      </span>
-                    </p>
-                  )}
-
-                  {book.myReservation ? (
-                    <Alert tone="info">
-                      {book.myReservation.status === 'ready'
-                        ? 'Your hold is ready for pickup at the circulation desk.'
-                        : `You are #${book.myReservation.queuePosition ?? 1} in the reservation queue.`}
-                    </Alert>
-                  ) : user ? (
-                    <Button
-                      type="button"
-                      onClick={handleReserve}
-                      isLoading={reserveBusy}
-                      className="w-full"
-                    >
-                      <BookmarkSimple className="h-4 w-4" weight="regular" aria-hidden="true" />
-                      Reserve this title
-                    </Button>
-                  ) : (
-                    <Link
-                      href="/login"
-                      className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                    >
-                      Sign in to place a hold
-                    </Link>
-                  )}
-                </div>
-              )}
+          <div className="w-full space-y-3 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-ink">Shelf status</span>
+              <StatusChip
+                tone={book.availableCopies > 0 ? 'available' : 'dueSoon'}
+                label={
+                  book.availableCopies > 0
+                    ? `${book.availableCopies} available`
+                    : 'All copies out'
+                }
+              />
             </div>
+
+            {book.availableCopies > 0 ? (
+              <p className="text-sm text-ink-muted">
+                Pick up a copy from the stacks and bring it to the circulation desk with your
+                library card.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-ink-muted">
+                  {book.waitingQueueCount === 0
+                    ? 'No one is waiting in the queue.'
+                    : `${book.waitingQueueCount} ${book.waitingQueueCount === 1 ? 'person is' : 'people are'} waiting in the queue.`}
+                </p>
+                {book.earliestReturnDate && (
+                  <p className="text-sm text-ink-muted">
+                    Earliest expected return{' '}
+                    <span className="font-semibold text-ink">
+                      {new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                      })}
+                    </span>
+                  </p>
+                )}
+
+                {book.myReservation ? (
+                  <Alert tone="info">
+                    {book.myReservation.status === 'ready'
+                      ? 'Your hold is ready for pickup at the circulation desk.'
+                      : `You are #${book.myReservation.queuePosition ?? 1} in the queue.`}
+                  </Alert>
+                ) : user ? (
+                  <Button
+                    type="button"
+                    onClick={handleReserve}
+                    isLoading={reserveBusy}
+                    className="w-full"
+                  >
+                    <BookmarkSimple className="h-4 w-4" weight="regular" aria-hidden="true" />
+                    Reserve this title
+                  </Button>
+                ) : (
+                  <Link
+                    href="/login"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-ink hover:bg-primary-hover"
+                  >
+                    Sign in to place a hold
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
         </aside>
 
-        {/* Right column: Bibliographic record and physical copies table */}
+        {/* Bibliographic record and physical copies ledger */}
         <section className="space-y-8 lg:col-span-9">
           {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
           <div>
-            <p className="caption-3 uppercase text-txt-accent">
+            <Link
+              href={`/catalog?category=${encodeURIComponent(book.category.name)}`}
+              className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+            >
               {book.category.parent ? `${book.category.parent.name} / ` : ''}
               {book.category.name}
-            </p>
-            <h1 className="mt-2 heading-3 text-txt-primary">{book.title}</h1>
-            {book.subtitle && <p className="mt-2 title-1 text-txt-secondary">{book.subtitle}</p>}
-            <p className="mt-2 body-2 text-txt-primary">By {authorNames.join(', ')}</p>
+            </Link>
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              {book.title}
+            </h1>
+            {book.subtitle && <p className="mt-2 text-lg text-ink-muted">{book.subtitle}</p>}
+            <p className="mt-2 text-base font-semibold text-ink">By {authorNames.join(', ')}</p>
           </div>
 
-          <dl className="surface-card grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-6 border-y border-line py-5 text-sm sm:grid-cols-4">
             <div>
-              <dt className="caption-5 text-txt-tertiary">ISBN</dt>
-              <dd className="mt-1 data-mono body-6 text-txt-primary">{book.isbn}</dd>
+              <dt className="text-ink-muted">ISBN</dt>
+              <dd className="mt-1 font-semibold text-ink num-tabular">{book.isbn}</dd>
             </div>
             <div>
-              <dt className="caption-5 text-txt-tertiary">Publisher</dt>
-              <dd className="mt-1 body-6 text-txt-primary">{book.publisher ?? '—'}</dd>
+              <dt className="text-ink-muted">Publisher</dt>
+              <dd className="mt-1 font-semibold text-ink">{book.publisher ?? '—'}</dd>
             </div>
             <div>
-              <dt className="caption-5 text-txt-tertiary">Publication year</dt>
-              <dd className="mt-1 data-mono body-6 text-txt-primary">{book.year ?? '—'}</dd>
+              <dt className="text-ink-muted">Publication year</dt>
+              <dd className="mt-1 font-semibold text-ink num-tabular">{book.year ?? '—'}</dd>
             </div>
             <div>
-              <dt className="caption-5 text-txt-tertiary">Language</dt>
-              <dd className="mt-1 body-6 text-txt-primary">{book.language}</dd>
+              <dt className="text-ink-muted">Language</dt>
+              <dd className="mt-1 font-semibold text-ink">{book.language}</dd>
             </div>
           </dl>
 
           {book.description && (
             <div className="space-y-2">
-              <h2 className="heading-6 text-txt-primary">About this edition</h2>
-              <p className="max-w-3xl body-3 text-txt-secondary">{book.description}</p>
+              <h2 className="font-display text-xl font-bold text-ink">About this edition</h2>
+              <p className="max-w-3xl text-base leading-relaxed text-ink-muted">
+                {book.description}
+              </p>
             </div>
           )}
 
           <div className="space-y-3">
-            <h2 className="heading-6 text-txt-primary">
+            <h2 className="font-display text-xl font-bold text-ink">
               Physical copies ({book.copies.length})
             </h2>
 
             {book.copies.length === 0 ? (
-              <div className="surface-card p-6 body-6 text-txt-secondary">
-                No physical copies are currently registered for this title.
-              </div>
+              <p className="border-t border-line py-6 text-sm text-ink-muted">
+                No physical copies are registered for this title yet.
+              </p>
             ) : (
-              <div className="surface-card overflow-x-auto">
-                <table className="data-table w-full border-collapse text-left body-6">
+              <div className="overflow-x-auto">
+                <table className="data-table w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
-                      <th className="px-4 py-3">Barcode</th>
-                      <th className="px-4 py-3">Shelf location</th>
-                      <th className="px-4 py-3">Condition</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Expected return</th>
+                    <tr className="font-semibold text-ink-muted">
+                      <th className="py-3 pr-4">Barcode</th>
+                      <th className="py-3 pr-4">Shelf location</th>
+                      <th className="py-3 pr-4">Condition</th>
+                      <th className="py-3 pr-4">Status</th>
+                      <th className="py-3">Expected return</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -287,28 +291,21 @@ export default function BookDetailPage() {
                         tone: 'neutral' as StatusTone,
                       };
                       return (
-                        <tr
-                          key={copy.id}
-                          className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
-                        >
-                          <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
+                        <tr key={copy.id} className="hover:bg-surface">
+                          <td className="py-3 pr-4 font-semibold text-ink num-tabular">
                             {copy.barcode}
                           </td>
-                          <td className="px-4 py-3 data-mono caption-5 text-txt-primary">
-                            <span className="inline-flex items-center gap-2">
-                              <MapPin
-                                className="h-4 w-4 shrink-0 text-ico-subtle"
-                                weight="regular"
-                                aria-hidden="true"
-                              />
+                          <td className="py-3 pr-4 text-ink num-tabular">
+                            <span className="inline-flex items-center gap-1.5">
+                              <MapPin className="h-4 w-4 text-ink-muted" weight="regular" aria-hidden="true" />
                               {copy.shelfLocation}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-txt-secondary">{copy.condition}</td>
-                          <td className="px-4 py-3">
+                          <td className="py-3 pr-4 text-ink-muted">{copy.condition}</td>
+                          <td className="py-3 pr-4">
                             <StatusChip tone={st.tone} label={st.label} />
                           </td>
-                          <td className="px-4 py-3 text-txt-secondary">
+                          <td className="py-3 text-ink-muted">
                             {copy.dueAt
                               ? new Date(copy.dueAt).toLocaleDateString('en-GB', {
                                   weekday: 'short',

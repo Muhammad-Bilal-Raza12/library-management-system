@@ -67,11 +67,11 @@ export function NotificationMenu() {
         onClick={() => setOpen((p) => !p)}
         aria-label={`Notifications (${unreadCount} unread)`}
         aria-expanded={open}
-        className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-transparent text-ico-secondary transition-[background-color,color,border-color,transform] duration-300 ease-curve hover:border-line-primary hover:bg-surface-secondary hover:text-ico-default active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-surface"
       >
         <Bell className="h-5 w-5" weight="regular" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-surface-accent px-1 font-mono caption-3 text-txt-on-primary">
+          <span className="absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-ink num-tabular">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -81,60 +81,52 @@ export function NotificationMenu() {
         <div
           role="region"
           aria-label="Recent notifications"
-          className="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-line-primary bg-surface-primary shadow-raised"
+          className="absolute right-0 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-md border border-line bg-bg shadow-pop z-50"
         >
-          <div className="flex items-center justify-between px-4 py-3">
-            <span className="title-4 text-txt-primary">Notices</span>
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <span className="font-display text-sm font-semibold text-ink">Notices</span>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={markAllRead}
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 caption-3 text-txt-info transition-colors duration-300 ease-curve hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
               >
                 <Checks className="h-4 w-4" weight="regular" aria-hidden="true" />
                 Mark all read
               </button>
             )}
           </div>
-          <div className="divider-h" />
-          <div className="max-h-80 overflow-y-auto p-2">
+          <div className="max-h-80 overflow-y-auto divide-y divide-line">
             {items.length === 0 ? (
-              <div className="rounded-lg bg-surface-secondary p-4 text-center">
-                <p className="body-6 text-txt-secondary">No library notices yet.</p>
-                <p className="mt-1 caption-5 text-txt-tertiary">
-                  Due reminders and ready holds will appear here.
-                </p>
+              <div className="px-4 py-6 text-center text-sm text-ink-muted">
+                No library notices yet.
               </div>
             ) : (
-              <div className="space-y-1">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`rounded-lg p-3 body-6 transition-colors duration-300 ease-curve ${
-                      item.read ? 'bg-surface-primary' : 'bg-surface-secondary'
-                    }`}
-                  >
-                    <p className="text-txt-primary">{item.message}</p>
-                    <div className="mt-2 flex items-center justify-between caption-5 text-txt-tertiary">
-                      <span className="data-mono">
-                        {new Date(item.sentAt).toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                        })}
-                      </span>
-                      {!item.read && (
-                        <button
-                          type="button"
-                          onClick={() => markRead(item.id)}
-                          className="caption-3 text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                        >
-                          Mark read
-                        </button>
-                      )}
-                    </div>
+              items.map((item) => (
+                <div
+                  key={item.id}
+                  className={`px-4 py-3 text-sm ${item.read ? 'bg-bg' : 'bg-surface'}`}
+                >
+                  <p className="text-ink">{item.message}</p>
+                  <div className="mt-1.5 flex items-center justify-between text-xs text-ink-muted">
+                    <span className="num-tabular">
+                      {new Date(item.sentAt).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                      })}
+                    </span>
+                    {!item.read && (
+                      <button
+                        type="button"
+                        onClick={() => markRead(item.id)}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        Mark read
+                      </button>
+                    )}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))
             )}
           </div>
         </div>

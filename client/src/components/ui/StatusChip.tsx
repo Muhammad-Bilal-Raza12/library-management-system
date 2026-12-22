@@ -11,23 +11,23 @@ interface StatusChipProps {
 }
 
 const toneStyles: Record<StatusTone, string> = {
-  available: 'bg-surface-success-subtle text-txt-success border-line-success',
-  dueSoon: 'bg-surface-warning-subtle text-txt-warning border-line-warning',
-  overdue: 'bg-surface-error-subtle text-txt-error border-line-error',
-  neutral: 'bg-surface-secondary text-txt-secondary border-line-secondary',
+  available: 'bg-ok-bg text-ok border-ok-line',
+  dueSoon: 'bg-warn-bg text-warn border-warn-line',
+  overdue: 'bg-danger-bg text-danger border-danger-line',
+  neutral: 'bg-surface text-ink-muted border-line',
 };
 
 const toneIcons: Record<StatusTone, React.ReactNode> = {
-  available: <CheckCircle className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />,
-  dueSoon: <Clock className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />,
-  overdue: <WarningCircle className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />,
-  neutral: <MinusCircle className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />,
+  available: <CheckCircle className="h-3.5 w-3.5 shrink-0" weight="bold" aria-hidden="true" />,
+  dueSoon: <Clock className="h-3.5 w-3.5 shrink-0" weight="bold" aria-hidden="true" />,
+  overdue: <WarningCircle className="h-3.5 w-3.5 shrink-0" weight="bold" aria-hidden="true" />,
+  neutral: <MinusCircle className="h-3.5 w-3.5 shrink-0" weight="bold" aria-hidden="true" />,
 };
 
 export function StatusChip({ tone, label }: StatusChipProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 caption-3 ${toneStyles[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-xs font-semibold ${toneStyles[tone]}`}
     >
       {toneIcons[tone]}
       <span>{label}</span>

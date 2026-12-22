@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, BookmarkSimple, XCircle } from '@phosphor-icons/react';
+import { XCircle } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
 import { apiRequest, ApiClientError } from '@/lib/api';
 import { StatusChip, StatusTone } from '@/components/ui/StatusChip';
@@ -53,11 +53,10 @@ export default function ReservationsPage() {
 
   const handleCancelConfirm = async () => {
     if (!cancelTarget) return;
-    const id = cancelTarget.id;
     setFeedback(null);
-    setBusyId(id);
+    setBusyId(cancelTarget.id);
     try {
-      await apiRequest(`/reservations/${id}`, { method: 'DELETE' });
+      await apiRequest(`/reservations/${cancelTarget.id}`, { method: 'DELETE' });
       setFeedback({ tone: 'success', text: 'Reservation cancelled.' });
       setCancelTarget(null);
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
@@ -83,7 +82,7 @@ export default function ReservationsPage() {
     return (
       <div className="mx-auto max-w-page px-4 py-10 md:px-8">
         <Alert tone="info">
-          <Link href="/login" className="body-4 underline">
+          <Link href="/login" className="font-semibold underline">
             Sign in
           </Link>{' '}
           to view or manage your reservations.
@@ -94,23 +93,25 @@ export default function ReservationsPage() {
 
   return (
     <div className="mx-auto max-w-page px-4 py-8 md:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <h1 className="heading-3 text-txt-primary">Reservations &amp; Holds</h1>
-          <p className="mt-1 body-6 text-txt-secondary">
-            Holds are filled first come, first served. Ready copies are held at the desk for 3 days.
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            Reservations
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Ready copies are held at the circulation desk for 3 days.
           </p>
         </div>
 
         {isStaff && (
-          <div className="inline-flex rounded-xl border border-line-primary bg-surface-primary p-1">
+          <div className="flex gap-1 border-b border-line">
             <button
               type="button"
               onClick={() => setShowAll(false)}
-              className={`min-h-[44px] rounded-lg px-3 py-2 button-sm transition-[background-color,color] duration-300 ease-curve focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
+              className={`min-h-[40px] border-b-2 px-3 text-sm font-semibold transition-colors ${
                 !showAll
-                  ? 'bg-action-primary text-txt-on-primary'
-                  : 'text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary'
+                  ? 'border-primary text-ink dark:border-accent'
+                  : 'border-transparent text-ink-muted hover:text-ink'
               }`}
             >
               My holds
@@ -118,29 +119,27 @@ export default function ReservationsPage() {
             <button
               type="button"
               onClick={() => setShowAll(true)}
-              className={`min-h-[44px] rounded-lg px-3 py-2 button-sm transition-[background-color,color] duration-300 ease-curve focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
+              className={`min-h-[40px] border-b-2 px-3 text-sm font-semibold transition-colors ${
                 showAll
-                  ? 'bg-action-primary text-txt-on-primary'
-                  : 'text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary'
+                  ? 'border-primary text-ink dark:border-accent'
+                  : 'border-transparent text-ink-muted hover:text-ink'
               }`}
             >
-              All library holds
+              All holds
             </button>
           </div>
         )}
       </div>
 
-      <div className="divider-h" />
-
-      <div className="mt-6 space-y-4">
+      <div className="mt-6 space-y-5">
         {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
         {cancelTarget && (
           <ConfirmBar
-            tone="warning"
+            tone="error"
             title={`Cancel hold for ${cancelTarget.book.title}`}
-            description="If a copy is currently held at the desk, it will pass to the next patron in the queue."
-            confirmLabel="Confirm cancellation"
+            description="If a copy is held at the desk, it passes to the next member in the queue."
+            confirmLabel="Confirm cancel"
             isLoading={busyId === cancelTarget.id}
             onConfirm={handleCancelConfirm}
             onCancel={() => setCancelTarget(null)}
@@ -152,33 +151,19 @@ export default function ReservationsPage() {
         ) : isError ? (
           <Alert tone="error">Could not load reservations. Please try again.</Alert>
         ) : items.length === 0 ? (
-          <div className="surface-card flex flex-col items-start gap-3 p-8">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-surface-secondary text-ico-subtle">
-              <BookmarkSimple className="h-5 w-5" weight="regular" aria-hidden="true" />
-            </span>
-            <p className="title-3 text-txt-primary">No reservations found</p>
-            <p className="body-6 text-txt-secondary">
-              When all copies of a book are checked out, place a hold from its catalog page to join
-              the queue.
-            </p>
-            <Link
-              href="/catalog"
-              className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-line-secondary bg-action-tertiary px-3 py-2 button-sm text-txt-primary hover:bg-action-tertiary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-            >
-              Browse catalog
-              <ArrowRight className="h-4 w-4" weight="regular" aria-hidden="true" />
-            </Link>
+          <div className="border-y border-line py-10">
+            <p className="text-base text-ink-muted">No reservations found.</p>
           </div>
         ) : (
-          <div className="surface-card overflow-x-auto">
-            <table className="data-table w-full border-collapse text-left body-6">
+          <div className="overflow-x-auto">
+            <table className="data-table w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="bg-surface-secondary caption-3 uppercase text-txt-tertiary">
-                  <th className="px-4 py-3">Title</th>
-                  {showAll && <th className="px-4 py-3">Member</th>}
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Queue and pickup window</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                <tr className="font-semibold text-ink-muted">
+                  <th className="py-3 pr-4">Title</th>
+                  {showAll && <th className="py-3 pr-4">Member</th>}
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3 pr-4">Queue and pickup</th>
+                  <th className="py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -189,34 +174,31 @@ export default function ReservationsPage() {
                   };
                   const canCancel = r.status === 'waiting' || r.status === 'ready';
                   return (
-                    <tr
-                      key={r.id}
-                      className="transition-colors duration-300 ease-curve hover:bg-surface-primary-hover"
-                    >
-                      <td className="px-4 py-3">
+                    <tr key={r.id} className="hover:bg-surface">
+                      <td className="py-3.5 pr-4">
                         <Link
                           href={`/books/${r.book.id}`}
-                          className="title-3 text-txt-primary hover:text-txt-info hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                          className="font-display text-base font-bold text-ink hover:underline"
                         >
                           {r.book.title}
                         </Link>
-                        <p className="caption-5 text-txt-tertiary">{r.book.authors.join(', ')}</p>
+                        <p className="text-xs text-ink-muted">{r.book.authors.join(', ')}</p>
                       </td>
                       {showAll && (
-                        <td className="px-4 py-3 text-txt-secondary">
-                          <p className="body-5 text-txt-primary">{r.user.name}</p>
-                          <p className="data-mono caption-5 text-txt-tertiary">
+                        <td className="py-3.5 pr-4">
+                          <p className="font-semibold text-ink">{r.user.name}</p>
+                          <p className="text-xs text-ink-muted num-tabular">
                             {r.user.memberProfile?.memberNo ?? ''}
                           </p>
                         </td>
                       )}
-                      <td className="px-4 py-3">
+                      <td className="py-3.5 pr-4">
                         <StatusChip tone={st.tone} label={st.label} />
                       </td>
-                      <td className="px-4 py-3 text-txt-secondary">
+                      <td className="py-3.5 pr-4 text-ink-muted">
                         {r.status === 'ready' && r.expiresAt ? (
-                          <span className="body-5 text-txt-success">
-                            Hold expires{' '}
+                          <span className="font-semibold text-ok">
+                            Hold until{' '}
                             {new Date(r.expiresAt).toLocaleDateString('en-GB', {
                               weekday: 'short',
                               day: 'numeric',
@@ -227,16 +209,16 @@ export default function ReservationsPage() {
                           r.peopleAhead === 0 ? (
                             'Next in queue'
                           ) : (
-                            `${r.peopleAhead} ${r.peopleAhead === 1 ? 'person' : 'people'} ahead in queue`
+                            `${r.peopleAhead} ${r.peopleAhead === 1 ? 'person' : 'people'} ahead`
                           )
                         ) : (
                           '—'
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="py-3.5 text-right">
                         {canCancel && (
                           <Button
-                            variant="tertiary"
+                            variant="outline"
                             size="sm"
                             isLoading={busyId === r.id}
                             onClick={() => setCancelTarget(r)}

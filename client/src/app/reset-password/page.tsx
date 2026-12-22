@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { PageHeaderSkeleton } from '@/components/ui/Skeleton';
+import { BookSpineArt } from '@/components/ui/BookSpineArt';
 
 const resetSchema = z
   .object({
@@ -58,10 +59,12 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div className="surface-card max-w-md p-6 md:p-8">
-      <h1 className="heading-4 text-txt-primary">Choose a new password</h1>
-      <p className="mt-2 body-6 text-txt-secondary">
-        Your single use reset link will be invalidated immediately once your password is updated.
+    <div className="mx-auto w-full max-w-md">
+      <h1 className="font-display text-3xl font-bold tracking-tight text-ink">
+        Choose a new password
+      </h1>
+      <p className="mt-2 text-base text-ink-muted">
+        Your single use reset link stops working once your password is updated.
       </p>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
@@ -69,7 +72,7 @@ function ResetPasswordForm() {
         {successMessage && (
           <Alert tone="success">
             {successMessage}{' '}
-            <Link href="/login" className="body-4 underline">
+            <Link href="/login" className="font-semibold underline">
               Sign in now
             </Link>
           </Alert>
@@ -102,10 +105,15 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="mx-auto max-w-page px-4 py-10 md:px-8 md:py-12">
-      <Suspense fallback={<PageHeaderSkeleton />}>
-        <ResetPasswordForm />
-      </Suspense>
+    <div className="mx-auto grid max-w-page grid-cols-1 items-stretch gap-8 px-4 py-10 md:px-8 md:py-14 lg:grid-cols-12">
+      <div className="hidden lg:col-span-6 lg:block">
+        <BookSpineArt />
+      </div>
+      <div className="flex flex-col justify-center lg:col-span-6 lg:pl-8">
+        <Suspense fallback={<PageHeaderSkeleton />}>
+          <ResetPasswordForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

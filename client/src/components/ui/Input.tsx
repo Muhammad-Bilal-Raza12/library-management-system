@@ -2,39 +2,41 @@ import React from 'react';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
+  labelRight?: React.ReactNode;
   error?: string;
   hint?: string;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ label, id, error, hint, className = '', ...props }, ref) => {
+  ({ label, labelRight, id, error, hint, className = '', ...props }, ref) => {
     const inputId = id ?? props.name ?? label.toLowerCase().replace(/\s+/g, '-');
     const errorId = `${inputId}-error`;
     const hintId = `${inputId}-hint`;
 
     return (
-      <div className="flex flex-col gap-1">
-        <label htmlFor={inputId} className="body-5 text-txt-primary">
-          {label}
-        </label>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor={inputId} className="text-sm font-semibold text-ink">
+            {label}
+          </label>
+          {labelRight}
+        </div>
         <input
           ref={ref}
           id={inputId}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
-          className={`min-h-[44px] w-full rounded-lg border bg-surface-primary px-3 py-2 body-3 text-txt-primary placeholder:text-txt-tertiary transition-[background-color,border-color,color] duration-300 ease-curve focus-visible:border-line-action-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:border-line-primary-disabled disabled:bg-surface-secondary disabled:text-txt-primary-disabled ${
-            error
-              ? 'border-line-error hover:border-line-error'
-              : 'border-line-secondary hover:border-line-tertiary'
+          className={`min-h-[44px] w-full rounded-md border bg-bg px-3.5 py-2 text-base text-ink placeholder:text-ink-muted transition-colors duration-150 focus-visible:border-primary disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink-muted ${
+            error ? 'border-danger' : 'border-line-strong hover:border-ink'
           } ${className}`}
           {...props}
         />
         {error ? (
-          <p id={errorId} role="alert" className="caption-1 text-txt-error">
+          <p id={errorId} role="alert" className="text-sm font-medium text-danger">
             {error}
           </p>
         ) : hint ? (
-          <p id={hintId} className="caption-5 text-txt-tertiary">
+          <p id={hintId} className="text-sm text-ink-muted">
             {hint}
           </p>
         ) : null}

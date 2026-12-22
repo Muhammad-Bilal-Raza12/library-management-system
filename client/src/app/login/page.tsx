@@ -12,6 +12,7 @@ import { User } from '@/types/auth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { BookSpineArt } from '@/components/ui/BookSpineArt';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
@@ -59,59 +60,63 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-page px-4 py-12 md:px-8 md:py-16">
-      <div className="surface-card mx-auto max-w-md p-6 md:p-8">
-        <h1 className="heading-4 text-txt-primary">Sign in to your library account</h1>
-        <p className="mt-2 body-6 text-txt-secondary">
-          Members can check due dates, renew items, and place holds. Staff accounts open directly
-          to the Circulation Desk or Admin panel.
-        </p>
+    <div className="mx-auto grid max-w-page grid-cols-1 items-stretch gap-8 px-4 py-10 md:px-8 md:py-14 lg:grid-cols-12">
+      <div className="hidden lg:col-span-6 lg:block">
+        <BookSpineArt caption="Alder & Oak Municipal Library" />
+      </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
-          {serverError && <Alert tone="error">{serverError}</Alert>}
-
-          <Input
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            autoFocus
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <Input
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-
-          <div className="flex items-center justify-between pt-1">
-            <Link
-              href="/forgot-password"
-              className="inline-flex min-h-[44px] items-center body-5 text-txt-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-            >
-              Forgot password?
-            </Link>
-          </div>
-
-          <Button type="submit" isLoading={isSubmitting} className="w-full">
+      <div className="flex flex-col justify-center lg:col-span-6 lg:pl-8">
+        <div className="mx-auto w-full max-w-md">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             Sign in
-          </Button>
-        </form>
+          </h1>
+          <p className="mt-2 text-base text-ink-muted">
+            Access your loans, holds, and library account.
+          </p>
 
-        <div className="divider-h my-6" />
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-8 space-y-5">
+            {serverError && <Alert tone="error">{serverError}</Alert>}
 
-        <p className="body-6 text-txt-secondary">
-          Need a library card?{' '}
-          <Link
-            href="/register"
-            className="body-4 text-txt-info underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-          >
-            Register as a member
-          </Link>
-        </p>
+            <Input
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              autoFocus
+              error={errors.email?.message}
+              {...register('email')}
+            />
+
+            <Input
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              labelRight={
+                <Link
+                  href="/forgot-password"
+                  className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+                >
+                  Forgot password?
+                </Link>
+              }
+              error={errors.password?.message}
+              {...register('password')}
+            />
+
+            <Button type="submit" isLoading={isSubmitting} className="w-full">
+              Sign in
+            </Button>
+          </form>
+
+          <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
+            Need a library card?{' '}
+            <Link
+              href="/register"
+              className="font-semibold text-primary hover:underline dark:text-accent"
+            >
+              Get a library card
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

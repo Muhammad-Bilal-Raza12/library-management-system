@@ -3,15 +3,22 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { BookOpen, SignOut, User as UserIcon } from '@phosphor-icons/react';
+import { List, X } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
-import { Button } from '@/components/ui/Button';
 import { NotificationMenu } from '@/components/ui/NotificationMenu';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
-interface NavLinkItem {
-  href: string;
-  label: string;
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-8 w-8 shrink-0 items-end justify-center gap-0.5 rounded-sm bg-primary p-1.5"
+    >
+      <span className="h-4 w-1 rounded-[1px] bg-book-1" />
+      <span className="h-5 w-1.5 rounded-[1px] bg-accent" />
+      <span className="h-3.5 w-1 rounded-[1px] bg-book-2" />
+    </span>
+  );
 }
 
 export function SiteHeader() {
@@ -20,45 +27,38 @@ export function SiteHeader() {
   const { user, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems: NavLinkItem[] = [{ href: '/catalog', label: 'Catalog' }];
+  const isStaff = user?.role === 'librarian' || user?.role === 'admin';
 
-  if (user) {
-    navItems.push(
-      { href: '/dashboard', label: 'My Loans' },
-      { href: '/reservations', label: 'Reservations' },
-      { href: '/fines', label: 'Fines' },
-    );
-  }
-
-  if (user && (user.role === 'librarian' || user.role === 'admin')) {
-    navItems.push(
-      { href: '/desk', label: 'Circulation Desk' },
-      { href: '/acquisitions', label: 'Acquisitions' },
-      { href: '/reports', label: 'Reports' },
-    );
-  }
-
-  if (user && user.role === 'admin') {
-    navItems.push({ href: '/admin', label: 'Admin' });
-  }
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileOpen]);
+  const navItems = isStaff
+    ? [
+        { href: '/catalog', label: 'Catalog' },
+        {
+          href: user?.role === 'admin' ? '/admin' : '/desk',
+          label: user?.role === 'admin' ? 'Admin' : 'Staff desk',
+          matchPrefix: ['/desk', '/acquisitions', '/reports', '/admin'],
+        },
+      ]
+    : user
+      ? [
+          { href: '/catalog', label: 'Catalog' },
+          { href: '/dashboard', label: 'My loans' },
+          { href: '/reservations', label: 'Reservations' },
+          { href: '/fines', label: 'Fines' },
+        ]
+      : [{ href: '/catalog', label: 'Catalog' }];
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -67,215 +67,189 @@ export function SiteHeader() {
   };
 
   return (
-    <>
-      <header className="sticky top-3 z-40 px-4">
-        <div className="mx-auto flex w-fit max-w-full items-center justify-between gap-2 rounded-2xl border border-line-primary bg-surface-nav p-2 shadow-nav backdrop-blur-md">
-          <div className="flex items-center gap-2 min-[1440px]:gap-3">
-            <Link
-              href="/"
-              className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-2 text-txt-primary no-underline transition-colors duration-300 ease-curve hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-            >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-action-primary text-txt-on-primary">
-                <BookOpen className="h-4 w-4" weight="regular" aria-hidden="true" />
-              </span>
-              <span className="whitespace-nowrap title-3 text-txt-primary">
-                Alder &amp; Oak Library
-              </span>
-            </Link>
+    <header className="sticky top-0 z-40 w-full border-b border-line bg-bg">
+      <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-4 px-4 md:px-8">
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2.5 text-ink no-underline"
+          >
+            <BrandMark />
+            <span className="whitespace-nowrap font-display text-lg font-bold tracking-tight text-ink">
+              Alder &amp; Oak
+            </span>
+          </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-1 xl:flex">
-              {navItems.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-2 min-[1440px]:px-3 title-4 transition-[background-color,color,transform] duration-300 ease-curve active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
-                      active
-                        ? 'bg-surface-primary-selected text-txt-info'
-                        : 'text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary'
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="hidden items-center gap-1 min-[1440px]:gap-2 xl:flex">
-            <ThemeToggle />
-            {user ? (
-              <>
-                <NotificationMenu />
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            {navItems.map((item) => {
+              const prefixes = 'matchPrefix' in item && item.matchPrefix ? item.matchPrefix : [item.href];
+              const active = prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+              return (
                 <Link
-                  href="/profile"
-                  aria-label={`Profile: ${user.name} (${user.role})`}
-                  aria-current={pathname === '/profile' ? 'page' : undefined}
-                  className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-2 min-[1440px]:px-3 body-5 transition-colors duration-300 ease-curve focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
-                    pathname === '/profile'
-                      ? 'bg-surface-primary-selected text-txt-info'
-                      : 'text-txt-secondary hover:bg-surface-secondary hover:text-txt-primary'
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-150 ${
+                    active
+                      ? 'bg-primary-soft text-ink dark:bg-surface dark:text-accent'
+                      : 'text-ink-muted hover:bg-surface hover:text-ink'
                   }`}
                 >
-                  <UserIcon className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
-                  <span className="hidden max-w-[110px] truncate text-txt-primary min-[1340px]:inline min-[1440px]:max-w-[140px]">
-                    {user.name}
-                  </span>
-                  <span className="hidden rounded-md border border-line-primary bg-surface-secondary px-2 py-0.5 font-mono caption-3 uppercase text-txt-secondary min-[1440px]:inline-flex">
-                    {user.role}
-                  </span>
+                  {item.label}
                 </Link>
-                <Button variant="tertiary" size="sm" onClick={handleLogout} className="px-2 min-[1440px]:px-3">
-                  <SignOut className="h-4 w-4" weight="regular" aria-hidden="true" />
-                  Sign out
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg px-3 py-2 button-sm text-txt-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-surface-secondary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-sm text-txt-on-primary transition-[background-color,transform] duration-300 ease-curve hover:bg-action-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  Get a library card
-                </Link>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1 xl:hidden">
-            <ThemeToggle />
-            {user && <NotificationMenu />}
-            <button
-              type="button"
-              className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line-secondary bg-surface-primary text-ico-default transition-[background-color,border-color,transform] duration-300 ease-curve hover:bg-surface-secondary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-navigation-panel"
-              onClick={() => setMobileOpen((prev) => !prev)}
-            >
-              <span className="relative block h-4 w-5" aria-hidden="true">
-                <span
-                  className={`absolute left-0 block h-0.5 w-5 rounded-full bg-current transition-[transform,opacity] duration-500 ease-curve ${
-                    mobileOpen ? 'top-[7px] rotate-45' : 'top-0 rotate-0'
-                  }`}
-                />
-                <span
-                  className={`absolute left-0 top-[7px] block h-0.5 w-5 rounded-full bg-current transition-[transform,opacity] duration-500 ease-curve ${
-                    mobileOpen ? 'scale-x-0 opacity-0' : 'scale-x-100 opacity-100'
-                  }`}
-                />
-                <span
-                  className={`absolute left-0 block h-0.5 w-5 rounded-full bg-current transition-[transform,opacity] duration-500 ease-curve ${
-                    mobileOpen ? 'top-[7px] -rotate-45' : 'top-[14px] rotate-0'
-                  }`}
-                />
-              </span>
-            </button>
-          </div>
+              );
+            })}
+          </nav>
         </div>
-      </header>
 
-      {/* Full height translucent mobile drawer with staggered link entrance */}
-      <div
-        id="mobile-navigation-panel"
-        aria-hidden={!mobileOpen}
-        className={`fixed inset-0 z-30 flex min-h-screen flex-col overflow-y-auto bg-surface-drawer px-6 pt-24 pb-8 backdrop-blur-xl transition-opacity duration-500 ease-curve xl:hidden ${
-          mobileOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-        }`}
-      >
-        <nav aria-label="Mobile navigation" className="mx-auto flex w-full max-w-md flex-col gap-2">
-          {navItems.map((item, idx) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const delayMs = Math.min(idx * 60, 400);
-            return (
+        <div className="hidden items-center gap-2 lg:flex">
+          <ThemeToggle />
+          {user ? (
+            <>
+              <NotificationMenu />
               <Link
-                key={item.href}
-                href={item.href}
-                tabIndex={mobileOpen ? 0 : -1}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setMobileOpen(false)}
-                style={{
-                  transitionDelay: mobileOpen ? `${delayMs}ms` : '0ms',
-                }}
-                className={`flex min-h-[48px] items-center rounded-xl px-4 title-1 transition-[opacity,transform,background-color,color] duration-500 ease-curve focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus ${
-                  mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
-                } ${
-                  active
-                    ? 'bg-surface-primary-selected text-txt-info'
-                    : 'text-txt-primary hover:bg-surface-secondary'
+                href="/profile"
+                aria-current={pathname === '/profile' ? 'page' : undefined}
+                className={`inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md px-3 text-sm font-semibold transition-colors duration-150 ${
+                  pathname === '/profile'
+                    ? 'bg-surface text-ink'
+                    : 'text-ink-muted hover:bg-surface hover:text-ink'
                 }`}
               >
-                {item.label}
+                {user.name}
               </Link>
-            );
-          })}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md border border-line-strong px-3.5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md px-3.5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-md bg-primary px-4 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
+              >
+                Get a library card
+              </Link>
+            </>
+          )}
+        </div>
 
-          <div className="divider-h my-4" />
-
-          <div
-            style={{
-              transitionDelay: mobileOpen ? `${Math.min(navItems.length * 60, 400)}ms` : '0ms',
-            }}
-            className={`flex flex-col gap-3 transition-[opacity,transform] duration-500 ease-curve ${
-              mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
-            }`}
+        <div className="flex items-center gap-1 lg:hidden">
+          <ThemeToggle />
+          {user && <NotificationMenu />}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-line-strong text-ink hover:bg-surface"
           >
-            {user ? (
-              <>
-                <Link
-                  href="/profile"
-                  tabIndex={mobileOpen ? 0 : -1}
-                  aria-current={pathname === '/profile' ? 'page' : undefined}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[48px] items-center justify-between rounded-xl border border-line-primary bg-surface-primary px-4 body-5 text-txt-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  <span>{user.name}</span>
-                  <span className="font-mono caption-3 uppercase text-txt-tertiary">
-                    {user.role}
-                  </span>
-                </Link>
-                <Button
-                  variant="tertiary"
-                  size="md"
-                  tabIndex={mobileOpen ? 0 : -1}
-                  onClick={handleLogout}
-                  className="w-full"
-                >
-                  <SignOut className="h-4 w-4" weight="regular" aria-hidden="true" />
-                  Sign out
-                </Button>
-              </>
+            {mobileOpen ? (
+              <X className="h-5 w-5" weight="regular" aria-hidden="true" />
             ) : (
-              <>
-                <Link
-                  href="/login"
-                  tabIndex={mobileOpen ? 0 : -1}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[48px] items-center justify-center rounded-lg border border-line-secondary bg-surface-primary px-3 py-2 button-md text-txt-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/register"
-                  tabIndex={mobileOpen ? 0 : -1}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[48px] items-center justify-center rounded-lg border border-line-action-primary bg-action-primary px-3 py-2 button-md text-txt-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
-                >
-                  Get a library card
-                </Link>
-              </>
+              <List className="h-5 w-5" weight="regular" aria-hidden="true" />
             )}
-          </div>
-        </nav>
+          </button>
+        </div>
       </div>
-    </>
+
+      {mobileOpen && (
+        <div
+          id="mobile-menu"
+          className="border-t border-line bg-bg px-4 py-4 lg:hidden"
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+            {navItems.map((item) => {
+              const prefixes = 'matchPrefix' in item && item.matchPrefix ? item.matchPrefix : [item.href];
+              const active = prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex min-h-[44px] items-center rounded-md px-3 text-base font-semibold ${
+                    active
+                      ? 'bg-primary-soft text-ink dark:bg-surface dark:text-accent'
+                      : 'text-ink-muted hover:bg-surface hover:text-ink'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+
+            {isStaff && (
+              <div className="mt-2 border-t border-line pt-2">
+                <Link href="/desk" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center rounded-md px-3 text-base font-medium text-ink-muted hover:bg-surface hover:text-ink">
+                  Circulation desk
+                </Link>
+                <Link href="/acquisitions" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center rounded-md px-3 text-base font-medium text-ink-muted hover:bg-surface hover:text-ink">
+                  Acquisitions
+                </Link>
+                <Link href="/reports" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center rounded-md px-3 text-base font-medium text-ink-muted hover:bg-surface hover:text-ink">
+                  Reports
+                </Link>
+                {user?.role === 'admin' && (
+                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="flex min-h-[44px] items-center rounded-md px-3 text-base font-medium text-ink-muted hover:bg-surface hover:text-ink">
+                    Administration
+                  </Link>
+                )}
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+              {user ? (
+                <>
+                  <Link
+                    href="/profile"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[44px] items-center justify-between rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface"
+                  >
+                    <span>{user.name}</span>
+                    <span className="capitalize text-ink-muted">{user.role}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex min-h-[44px] items-center justify-center rounded-md border border-line-strong text-sm font-semibold text-ink hover:bg-surface"
+                  >
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[44px] items-center justify-center rounded-md border border-line-strong text-sm font-semibold text-ink hover:bg-surface"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[44px] items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-ink hover:bg-primary-hover"
+                  >
+                    Get a library card
+                  </Link>
+                </>
+              )}
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
   );
 }

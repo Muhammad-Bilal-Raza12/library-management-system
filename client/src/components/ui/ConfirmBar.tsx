@@ -27,34 +27,34 @@ export function ConfirmBar({
 }: ConfirmBarProps) {
   const toneClasses =
     tone === 'error'
-      ? 'border-line-error bg-surface-error-subtle'
-      : 'border-line-warning bg-surface-warning-subtle';
-  const iconClass = tone === 'error' ? 'text-ico-error' : 'text-ico-warning';
+      ? 'border-danger-line bg-danger-bg'
+      : 'border-warn-line bg-warn-bg';
+  const iconClass = tone === 'error' ? 'text-danger' : 'text-warn';
 
   return (
     <div
       role="alertdialog"
       aria-label={title}
-      className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${toneClasses}`}
+      className={`flex flex-col gap-4 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between ${toneClasses}`}
     >
       <div className="flex items-start gap-3">
         <Warning className={`mt-0.5 h-5 w-5 shrink-0 ${iconClass}`} weight="regular" aria-hidden="true" />
-        <div className="space-y-1">
-          <p className="title-4 text-txt-primary">{title}</p>
-          <p className="body-6 text-txt-secondary">{description}</p>
+        <div className="space-y-0.5">
+          <p className="text-sm font-semibold text-ink">{title}</p>
+          <p className="text-sm text-ink-muted">{description}</p>
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant={tone === 'error' ? 'error' : 'primary'}
+          variant={tone === 'error' ? 'danger' : 'primary'}
           size="sm"
           isLoading={isLoading}
           onClick={onConfirm}
         >
           {confirmLabel}
         </Button>
-        <Button type="button" variant="tertiary" size="sm" onClick={onCancel} disabled={isLoading}>
+        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={isLoading}>
           {cancelLabel}
         </Button>
       </div>
