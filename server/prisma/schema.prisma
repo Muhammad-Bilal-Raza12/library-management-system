@@ -120,6 +120,7 @@ model Author {
 model Book {
   id               String   @id @default(uuid())
   isbn             String   @unique
+  isbn10           String?  @unique @map("isbn_10")
   title            String
   subtitle         String?
   description      String?
@@ -128,6 +129,8 @@ model Book {
   language         String   @default("English")
   coverUrl         String?  @map("cover_url")
   categoryId       String   @map("category_id")
+  genres           String?
+  source           String   @default("curated")
   replacementPrice Decimal? @map("replacement_price") @db.Decimal(10, 2)
   archived         Boolean  @default(false)
   createdAt        DateTime @default(now()) @map("created_at")
@@ -143,6 +146,7 @@ model Book {
   @@index([categoryId])
   @@index([language])
   @@index([year])
+  @@index([archived, title])
   @@map("books")
 }
 

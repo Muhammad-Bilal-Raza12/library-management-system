@@ -4,9 +4,10 @@ import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { CaretLeft, CaretRight, MagnifyingGlass, SlidersHorizontal, X } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, SlidersHorizontal, X } from '@phosphor-icons/react';
 import { apiRequest } from '@/lib/api';
 import { BookCover } from '@/components/ui/BookCover';
+import { BookSearchAutocomplete } from '@/components/ui/BookSearchAutocomplete';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -94,7 +95,7 @@ function CatalogContent() {
     ...(yearTo ? { yearTo } : {}),
     sort,
     page: String(page),
-    limit: '15',
+    limit: '24',
   }).toString();
 
   const { data, isLoading, isError, error } = useQuery({
@@ -106,9 +107,22 @@ function CatalogContent() {
   const pagination = data?.pagination;
   const activeFilterCount = [q, category, available, language, yearFrom, yearTo].filter(Boolean).length;
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateParams({ q: qInput.trim() || null });
+  const handleSearchSubmit = (raw: string) => {
+    updateParams({ q: raw.trim() || null });
+  };
+
+  const getPageNumbers = (current: number, total: number): Array<number | 'ellipsis'> => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, idx) => idx + 1);
+    }
+    const items: Array<number | 'ellipsis'> = [1];
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    if (start > 2) items.push('ellipsis');
+    for (let p = start; p <= end; p += 1) items.push(p);
+    if (end < total - 1) items.push('ellipsis');
+    items.push(total);
+    return items;
   };
 
   const clearAll = () => {
@@ -237,36 +251,26 @@ function CatalogContent() {
           </h1>
           <p className="mt-1 text-sm text-ink-muted num-tabular">
             {pagination
-              ? `Showing ${books.length} of ${pagination.total} ${pagination.total === 1 ? 'title' : 'titles'}`
+              ? (() => {
+                  if (pagination.total === 0) return 'Showing 0 titles';
+                  const start = (pagination.page - 1) * pagination.limit + 1;
+                  const end = start + books.length - 1;
+                  return `Showing ${start.toLocaleString()}–${end.toLocaleString()} of ${pagination.total.toLocaleString()} ${pagination.total === 1 ? 'title' : 'titles'}`;
+                })()
               : 'Browse titles, authors, ISBNs, and shelf availability.'}
           </p>
         </div>
 
         <div className="flex w-full flex-col gap-2.5 sm:flex-row md:max-w-lg">
-          <form onSubmit={handleSearchSubmit} className="relative flex flex-1 items-center">
-            <label htmlFor="catalog-search-input" className="sr-only">
-              Search catalog
-            </label>
-            <MagnifyingGlass
-              className="pointer-events-none absolute left-3 h-4 w-4 text-ink-muted"
-              weight="regular"
-              aria-hidden="true"
-            />
-            <input
-              id="catalog-search-input"
-              type="search"
-              value={qInput}
-              onChange={(e) => setQInput(e.target.value)}
-              placeholder="Title, author or ISBN"
-              className="min-h-[44px] w-full rounded-md border border-line-strong bg-surface pl-9 pr-20 text-sm text-ink placeholder:text-ink-muted focus-visible:border-primary"
-            />
-            <button
-              type="submit"
-              className="absolute right-1 inline-flex h-9 items-center rounded-sm bg-primary px-3 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
-            >
-              Search
-            </button>
-          </form>
+          <BookSearchAutocomplete
+            id="catalog-search-input"
+            value={qInput}
+            onChange={setQInput}
+            onSubmitSearch={handleSearchSubmit}
+            placeholder="Title, author, ISBN, or subject"
+            variant="compact"
+            className="flex-1"
+          />
 
           <button
             type="button"
@@ -411,12 +415,12 @@ function CatalogContent() {
               {pagination && pagination.totalPages > 1 && (
                 <nav
                   aria-label="Catalog pagination"
-                  className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6"
+                  className="mt-10 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <p className="text-sm text-ink-muted num-tabular">
-                    Page {pagination.page} of {pagination.totalPages}
+                    Page {pagination.page.toLocaleString()} of {pagination.totalPages.toLocaleString()}
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       variant="outline"
                       size="sm"
@@ -426,6 +430,27 @@ function CatalogContent() {
                       <CaretLeft className="h-4 w-4" weight="bold" aria-hidden="true" />
                       Previous
                     </Button>
+                    {getPageNumbers(pagination.page, pagination.totalPages).map((entry, idx) =>
+                      entry === 'ellipsis' ? (
+                        <span key={`e-${idx}`} className="px-2 text-sm text-ink-muted">
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={entry}
+                          type="button"
+                          aria-current={entry === pagination.page ? 'page' : undefined}
+                          onClick={() => updateParams({ page: String(entry) })}
+                          className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md border px-3 text-sm font-semibold num-tabular transition-colors ${
+                            entry === pagination.page
+                              ? 'border-primary bg-primary text-primary-ink'
+                              : 'border-line-strong bg-transparent text-ink hover:bg-surface'
+                          }`}
+                        >
+                          {entry.toLocaleString()}
+                        </button>
+                      ),
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -438,6 +463,28 @@ function CatalogContent() {
                   </div>
                 </nav>
               )}
+
+              <p className="mt-8 border-t border-line pt-4 text-xs text-ink-muted">
+                Extended catalog metadata sourced from{' '}
+                <a
+                  href="https://github.com/malcolmosh/goodbooks-10k"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent hover:underline"
+                >
+                  goodbooks-10k-extended
+                </a>{' '}
+                (based on goodbooks-10k by Zygmunt Zając), licensed under{' '}
+                <a
+                  href="https://creativecommons.org/licenses/by-sa/4.0/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent hover:underline"
+                >
+                  CC BY-SA 4.0
+                </a>
+                . Missing covers fall back to Open Library Covers or a reading-room placeholder.
+              </p>
             </>
           )}
         </section>

@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight, MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 import { apiRequest } from '@/lib/api';
 import { LivingBookshelf, ShelfBook, ShelfCategory } from '@/components/ui/LivingBookshelf';
+import { BookSearchAutocomplete } from '@/components/ui/BookSearchAutocomplete';
 import { HeroOpeningBook } from '@/components/landing/HeroOpeningBook';
 import { CollectionStats } from '@/components/landing/CollectionStats';
 import { NewArrivalsRow, ArrivalBook } from '@/components/landing/NewArrivalsRow';
@@ -73,9 +74,8 @@ export default function HomePage() {
     .slice(0, 8)
     .map((c) => ({ name: c.name, bookCount: c.bookCount }));
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
+  const handleSearch = (raw: string) => {
+    const trimmed = raw.trim();
     router.push(trimmed ? `/catalog?q=${encodeURIComponent(trimmed)}` : '/catalog');
   };
 
@@ -85,9 +85,10 @@ export default function HomePage() {
       <section
         ref={heroRef}
         aria-label="Welcome to Alder and Oak Municipal Library"
-        className="relative flex min-h-[calc(100svh-4rem)] w-full flex-col justify-between overflow-hidden bg-bg"
+        className="relative z-20 flex min-h-[calc(100svh-4rem)] w-full flex-col justify-between bg-bg"
       >
         {/* Parallax night reading room backdrop */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <motion.div
           aria-hidden="true"
           style={{ y: heroImgY, opacity: heroOpacity }}
@@ -102,6 +103,7 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#101826] via-[#101826]/78 to-[#101826]/22" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#101826] via-transparent to-[#101826]/60" />
         </motion.div>
+        </div>
 
         <div className="relative z-10 mx-auto grid w-full max-w-page flex-1 grid-cols-1 items-center gap-10 px-4 pb-12 pt-10 sm:px-6 md:pt-14 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-16">
           <div className="lg:col-span-6 xl:col-span-7">
@@ -133,38 +135,21 @@ export default function HomePage() {
               reserve your next read online.
             </motion.p>
 
-            <motion.form
-              onSubmit={handleSearch}
+            <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-8 w-full max-w-2xl"
+              className="relative z-30 mt-8 w-full max-w-2xl"
             >
-              <label htmlFor="home-catalog-search" className="sr-only">
-                Title, author or ISBN
-              </label>
-              <div className="relative flex w-full items-center">
-                <MagnifyingGlass
-                  className="pointer-events-none absolute left-4 z-10 h-5 w-5 text-ink-muted"
-                  weight="regular"
-                  aria-hidden="true"
-                />
-                <input
-                  id="home-catalog-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Title, author or ISBN"
-                  className="h-14 w-full rounded-md border border-line-strong bg-surface/90 pl-11 pr-24 text-base text-ink placeholder:text-ink-muted backdrop-blur-sm transition-colors duration-150 hover:border-ink focus-visible:border-primary sm:h-16 sm:pl-12 sm:pr-28 sm:text-lg"
-                />
-                <button
-                  type="submit"
-                  className="absolute right-1.5 inline-flex h-11 items-center justify-center rounded-sm bg-primary px-4 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover sm:right-2 sm:h-12 sm:px-6 sm:text-base"
-                >
-                  Search
-                </button>
-              </div>
-            </motion.form>
+              <BookSearchAutocomplete
+                id="home-catalog-search"
+                value={query}
+                onChange={setQuery}
+                onSubmitSearch={handleSearch}
+                placeholder="Title, author, ISBN, or subject"
+                variant="hero"
+              />
+            </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}

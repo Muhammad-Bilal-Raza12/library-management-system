@@ -11,6 +11,7 @@ import {
   getBookDetail,
   getCatalogMeta,
   listBooks,
+  suggestBooks,
   updateBook,
   updateCopy,
 } from '../services/catalog.service';
@@ -78,6 +79,25 @@ const updateCopySchema = z.object({
  *       200:
  *         description: Filter metadata
  */
+const suggestBooksQuerySchema = z.object({
+  q: z.string().max(200).default(''),
+  limit: z.coerce.number().int().min(1).max(8).default(8),
+});
+
+router.get(
+  '/suggest',
+  validate({ query: suggestBooksQuerySchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const query = req.query as unknown as z.infer<typeof suggestBooksQuerySchema>;
+      const items = await suggestBooks(query.q, query.limit);
+      sendSuccess(res, items, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 router.get('/meta', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const meta = await getCatalogMeta();

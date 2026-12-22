@@ -165,6 +165,24 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
     expect(searchRes.body.data[0].availableCopies).toBe(1);
     expect(searchRes.body.pagination.total).toBe(1);
 
+    // Real-time suggest endpoint: ignores < 2 chars, matches title/author/ISBN/subject
+    const shortSuggest = await request(app).get('/api/books/suggest?q=D');
+    expect(shortSuggest.status).toBe(200);
+    expect(shortSuggest.body.data.length).toBe(0);
+
+    const byIsbnSuggest = await request(app).get('/api/books/suggest?q=978-14493');
+    expect(byIsbnSuggest.status).toBe(200);
+    expect(byIsbnSuggest.body.data.length).toBe(1);
+    expect(byIsbnSuggest.body.data[0].title).toContain('Designing Data-Intensive');
+
+    const bySubjectSuggest = await request(app).get('/api/books/suggest?q=Computer');
+    expect(bySubjectSuggest.status).toBe(200);
+    expect(bySubjectSuggest.body.data.length).toBe(1);
+
+    const emptySuggest = await request(app).get('/api/books/suggest?q=zzzznoSuchBook');
+    expect(emptySuggest.status).toBe(200);
+    expect(emptySuggest.body.data.length).toBe(0);
+
     // Book detail
     const detail = await request(app).get(`/api/books/${bookId}`);
     expect(detail.status).toBe(200);

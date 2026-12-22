@@ -26,12 +26,16 @@ export async function listBooks(input: CatalogQueryInput) {
 
   if (q && q.trim().length > 0) {
     const term = q.trim();
-    where.OR = [
+    const compactIsbn = term.toUpperCase().replace(/[^0-9X]/g, '');
+    const searchOr: Prisma.BookWhereInput[] = [
       { title: { contains: term, mode: 'insensitive' } },
       { subtitle: { contains: term, mode: 'insensitive' } },
       { isbn: { contains: term, mode: 'insensitive' } },
+      { isbn10: { contains: term, mode: 'insensitive' } },
       { publisher: { contains: term, mode: 'insensitive' } },
+      { genres: { contains: term, mode: 'insensitive' } },
       { category: { name: { contains: term, mode: 'insensitive' } } },
+      { category: { parent: { name: { contains: term, mode: 'insensitive' } } } },
       {
         bookAuthors: {
           some: {
@@ -40,13 +44,15 @@ export async function listBooks(input: CatalogQueryInput) {
         },
       },
     ];
+    if (compactIsbn.length >= 2 && compactIsbn !== term.toUpperCase()) {
+      searchOr.push({ isbn: { contains: compactIsbn, mode: 'insensitive' } });
+      searchOr.push({ isbn10: { contains: compactIsbn, mode: 'insensitive' } });
+    }
+    where.OR = searchOr;
   }
 
   if (category && category.trim().length > 0) {
     const cat = category.trim();
-    where.OR = where.OR
-      ? where.OR
-      : undefined;
     where.AND = [
       ...(Array.isArray(where.AND) ? where.AND : []),
       {
@@ -158,6 +164,87 @@ export async function listBooks(input: CatalogQueryInput) {
   };
 
   return { items, pagination };
+}
+
+export async function suggestBooks(rawQuery: string, limit = 8) {
+  const term = rawQuery.trim();
+  if (term.length < 2) {
+    return [];
+  }
+
+  const safeLimit = Math.min(Math.max(1, limit), 8);
+  const compactIsbn = term.toUpperCase().replace(/[^0-9X]/g, '');
+
+  const orClauses: Prisma.BookWhereInput[] = [
+    { title: { contains: term, mode: 'insensitive' } },
+    { isbn: { contains: term, mode: 'insensitive' } },
+    { isbn10: { contains: term, mode: 'insensitive' } },
+    { genres: { contains: term, mode: 'insensitive' } },
+    { category: { name: { contains: term, mode: 'insensitive' } } },
+    {
+      bookAuthors: {
+        some: {
+          author: { name: { contains: term, mode: 'insensitive' } },
+        },
+      },
+    },
+  ];
+  if (compactIsbn.length >= 2 && compactIsbn !== term.toUpperCase()) {
+    orClauses.push({ isbn: { contains: compactIsbn, mode: 'insensitive' } });
+    orClauses.push({ isbn10: { contains: compactIsbn, mode: 'insensitive' } });
+  }
+
+  const candidates = await prisma.book.findMany({
+    where: {
+      archived: false,
+      OR: orClauses,
+    },
+    take: safeLimit * 3,
+    orderBy: { title: 'asc' },
+    select: {
+      id: true,
+      isbn: true,
+      isbn10: true,
+      title: true,
+      year: true,
+      coverUrl: true,
+      category: { select: { name: true } },
+      bookAuthors: { include: { author: { select: { name: true } } } },
+      copies: { select: { status: true } },
+    },
+  });
+
+  const lower = term.toLowerCase();
+  const score = (b: (typeof candidates)[number]): number => {
+    const t = b.title.toLowerCase();
+    if (t === lower) return 0;
+    if (b.isbn.toUpperCase() === compactIsbn || b.isbn10?.toUpperCase() === compactIsbn) return 1;
+    if (t.startsWith(lower)) return 2;
+    if (b.bookAuthors.some((ba) => ba.author.name.toLowerCase().startsWith(lower))) return 3;
+    if (t.includes(lower)) return 4;
+    if (b.bookAuthors.some((ba) => ba.author.name.toLowerCase().includes(lower))) return 5;
+    if (b.category.name.toLowerCase().includes(lower)) return 6;
+    return 7;
+  };
+
+  return candidates
+    .sort((a, b) => score(a) - score(b) || a.title.localeCompare(b.title))
+    .slice(0, safeLimit)
+    .map((b) => {
+      const activeCopies = b.copies.filter((c) => c.status !== CopyStatus.withdrawn);
+      const availableCopies = activeCopies.filter((c) => c.status === CopyStatus.available).length;
+      return {
+        id: b.id,
+        isbn: b.isbn,
+        title: b.title,
+        year: b.year,
+        coverUrl: b.coverUrl,
+        category: b.category.name,
+        authors: b.bookAuthors.map((ba) => ba.author.name),
+        totalCopies: activeCopies.length,
+        availableCopies,
+      };
+    });
 }
 
 export async function getCatalogMeta() {

@@ -62,6 +62,13 @@ npm install
 
 The seed script populates **96 real books**, **225 physical copies**, **117 authors**, **19 hierarchical categories**, library settings (`loan_days=14`, `max_loans=5`, `max_renewals=2`, `fine_per_day=1.00`, `hold_days=3`, `max_unpaid_fines=10.00`), sample loans, overdue fines, reservations, notifications, audit logs, and demo accounts.
 
+To import the extended ~10,000-book catalog idempotently (preserving the 96 curated books, repairing ISBN-10 leading zeros and rounded ISBN-13s, generating shelf call numbers and 1–5 copies per book, and attaching real demo loans to a few zero-available-copy books):
+```bash
+npm --prefix server run db:import-books
+# Add --allow-remote only when intentionally targeting a hosted production DATABASE_URL
+```
+Dataset credit: [`malcolmosh/goodbooks-10k-extended`](https://github.com/malcolmosh/goodbooks-10k) (expanding Zygmunt Zając's original `goodbooks-10k`), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Missing covers fall back to Open Library Covers or the built-in placeholder.
+
 ### 4. Run in Development
 ```bash
 # Terminal 1 — Express API (http://localhost:4000) & Swagger UI (http://localhost:4000/api/docs)

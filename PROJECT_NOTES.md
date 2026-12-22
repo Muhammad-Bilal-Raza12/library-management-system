@@ -36,3 +36,10 @@ A full-stack Library Management System built as a monorepo with a Next.js fronte
   - Refresh-safe `GET /api/auth/session` rotates `refresh_token` when `access_token` is expired/missing.
   - Migration `20261222150000_phase1_auth_email_oauth` applied to local `lms_dev` & `lms_test` (not yet run on live DB).
   - Tests: 30/30 backend tests passing, client/server typecheck + lint + build passing.
+- **Phase 2 (Large Catalog & Real-Time Search) — DONE**:
+  - Schema & migration `20261222160000_phase2_catalog_search` (applied to local `lms_dev` & `lms_test`): `books.isbn_10` (`@unique`), `books.genres`, `books.source`, and `pg_trgm` GIN indexes on `books.isbn`, `books.isbn_10`, `books.genres`, and `categories.name`.
+  - ISBN repair utility (`server/src/utils/isbn.ts`) restores missing leading zeros in ISBN-10 and recomputes EAN-13 ISBN-13 from ISBN-10 when CSV float precision drops digits (e.g. `9780439023480.0` → `9780439023481`).
+  - Idempotent importer (`npm --prefix server run db:import-books`) imported **9,981** unique books from `goodbooks-10k-extended` (`CC BY-SA 4.0`), keeping all **96** curated books untouched (`10,077` total books, `30,292` copies, `60` zero-available books, and 3 real demo loans for testing return & reservations). Re-run verified `0` new rows inserted.
+  - Real-time search: `GET /api/books/suggest?q=...&limit=8` + accessible `BookSearchAutocomplete` on `/` and `/catalog` (2+ chars, 250ms debounce, `AbortController` + request sequence guard, arrow keys/Enter/Escape, cover/title/author/availability, `"No books found"`).
+  - `/catalog` upgraded to **24 books per page** with numbered pagination window and CC BY-SA 4.0 dataset attribution. `BookCover` resets image state on `coverUrl` change.
+  - Tests: 34/34 backend tests passing, server/client typecheck + lint passing.

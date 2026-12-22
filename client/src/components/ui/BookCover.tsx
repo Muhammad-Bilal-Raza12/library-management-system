@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface BookCoverProps {
   title: string;
   authors: string[];
   coverUrl: string | null;
-  size?: 'sm' | 'md' | 'lg' | 'grid' | 'rail';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'grid' | 'rail';
 }
 
 const SPINE_PALETTE = [
@@ -25,6 +25,7 @@ function hashTitle(title: string): number {
 }
 
 const dimensions = {
+  xs: 'h-14 w-10',
   sm: 'h-[120px] w-[88px]',
   md: 'h-36 w-24',
   lg: 'h-80 w-56',
@@ -34,6 +35,10 @@ const dimensions = {
 
 export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverProps) {
   const [imgState, setImgState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  useEffect(() => {
+    setImgState('loading');
+  }, [coverUrl]);
+
   const style = SPINE_PALETTE[hashTitle(title) % SPINE_PALETTE.length];
   const primaryAuthor = authors[0] ?? 'Unknown author';
   const showImage = Boolean(coverUrl) && imgState !== 'error';
@@ -47,7 +52,13 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
         color: style.fg,
       }}
       className={`relative flex shrink-0 select-none flex-col justify-between overflow-hidden rounded-sm shadow-shelf ${
-        size === 'sm' ? 'p-2 pl-2.5' : size === 'rail' ? 'p-5 pl-6' : 'p-3.5 pl-4'
+        size === 'xs'
+          ? 'p-1 pl-1.5'
+          : size === 'sm'
+            ? 'p-2 pl-2.5'
+            : size === 'rail'
+              ? 'p-5 pl-6'
+              : 'p-3.5 pl-4'
       } ${dimensions[size]}`}
     >
       <div
@@ -65,25 +76,29 @@ export function BookCover({ title, authors, coverUrl, size = 'sm' }: BookCoverPr
               ? 'line-clamp-5 text-xl'
               : size === 'lg' || size === 'grid'
                 ? 'line-clamp-5 text-lg'
-                : size === 'sm'
-                  ? 'line-clamp-4 text-[11px] leading-[1.2]'
-                  : 'line-clamp-4 text-xs'
+                : size === 'xs'
+                  ? 'line-clamp-2 text-[7px] leading-[1.15]'
+                  : size === 'sm'
+                    ? 'line-clamp-4 text-[11px] leading-[1.2]'
+                    : 'line-clamp-4 text-xs'
           }`}
         >
           {title}
         </p>
       </div>
-      <p
-        className={`truncate opacity-90 ${
-          size === 'lg' || size === 'grid' || size === 'rail'
-            ? 'text-sm font-medium'
-            : size === 'sm'
-              ? 'text-[10px]'
-              : 'text-xs'
-        }`}
-      >
-        {primaryAuthor}
-      </p>
+      {size !== 'xs' && (
+        <p
+          className={`truncate opacity-90 ${
+            size === 'lg' || size === 'grid' || size === 'rail'
+              ? 'text-sm font-medium'
+              : size === 'sm'
+                ? 'text-[10px]'
+                : 'text-xs'
+          }`}
+        >
+          {primaryAuthor}
+        </p>
+      )}
 
       {showImage && (
         /* eslint-disable-next-line @next/next/no-img-element */
