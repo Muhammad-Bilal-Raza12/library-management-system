@@ -104,8 +104,35 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>Alder &amp; Oak Municipal Library</p>
-          <p className="num-tabular">Main Branch Reading Room and Stacks · 08:30 to 20:00</p>
+          <p>
+            Alder &amp; Oak Municipal Library · Catalog includes{' '}
+            <a
+              href="https://github.com/malcolmosh/goodbooks-10k"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline"
+            >
+              goodbooks-10k
+            </a>{' '}
+            (
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline"
+            >
+              CC BY-SA 4.0
+            </a>
+            )
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy" className="hover:text-primary">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-primary">
+              Terms of Use
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -4,15 +4,13 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DownloadSimple } from '@phosphor-icons/react';
 import { useAuth } from '@/components/providers';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, getApiBase } from '@/lib/api';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { Alert } from '@/components/ui/Alert';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { PageHeaderSkeleton, TableSkeleton } from '@/components/ui/Skeleton';
 
 type ReportTab = 'most-borrowed' | 'overdue' | 'active-members' | 'fines-collected' | 'inventory';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 
 const TABS: Array<{ id: ReportTab; label: string }> = [
   { id: 'most-borrowed', label: 'Most borrowed' },
@@ -62,7 +60,7 @@ export default function ReportsPage() {
         </div>
 
         <a
-          href={`${API_BASE}/reports/${tab}?format=csv`}
+          href={`${getApiBase()}/reports/${tab}?format=csv`}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-ink transition-colors duration-150 hover:bg-primary-hover"
         >
           <DownloadSimple className="h-4 w-4" weight="bold" aria-hidden="true" />

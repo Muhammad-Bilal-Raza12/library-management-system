@@ -58,30 +58,48 @@ function fnv1aHash(str: string): number {
 
 /**
  * Parse Python-style list literal strings like "['Suzanne Collins', 'Other Author']"
- * safely without eval().
+ * cleanly without eval(), stripping stray brackets/quotes even on mixed-quote entries.
  */
 function parsePythonStringList(raw: string | undefined): string[] {
   if (!raw) return [];
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (!trimmed || trimmed === '[]') return [];
-  const results: string[] = [];
-  const regex = /'((?:\\'|[^'])*)'|"((?:\\"|[^"])*)"/g;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(trimmed)) !== null) {
-    const val = (match[1] ?? match[2] ?? '')
+
+  // Strip outer Python list brackets if present
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+  if (!trimmed) return [];
+
+  const cleanItem = (s: string) =>
+    s
       .replace(/\\'/g, "'")
       .replace(/\\"/g, '"')
       .replace(/\\\\/g, '\\')
+      .replace(/^\s*['"[\]]+|['"[\]]+\s*$/g, '')
       .trim();
-    if (val) results.push(val);
+
+  // First try JSON.parse when items are double-quoted
+  if (trimmed.startsWith('"')) {
+    try {
+      const arr = JSON.parse(`[${trimmed}]`);
+      if (Array.isArray(arr)) {
+        return Array.from(new Set(arr.map((x) => cleanItem(String(x))).filter(Boolean)));
+      }
+    } catch {
+      // Fall through to delimiter parser
+    }
   }
-  if (results.length === 0 && !trimmed.startsWith('[')) {
-    return trimmed
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-  return Array.from(new Set(results));
+
+  // Split by quote-comma-quote boundaries (handles apostrophes inside author names like "O'Brien")
+  const parts = trimmed.split(/(?:'|")\s*,\s*(?:'|")/);
+  const cleaned = parts
+    .flatMap((p) => {
+      const c = cleanItem(p);
+      return c ? [c] : [];
+    });
+
+  return Array.from(new Set(cleaned));
 }
 
 const LANGUAGE_MAP: Record<string, string> = {

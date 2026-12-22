@@ -1,6 +1,8 @@
 import { CopyStatus, FineStatus, ReservationStatus, UserRole, UserStatus } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { calculateOverdueDays } from './rules';
+import { getLibrarySettings } from './settings.service';
+import { computeEffectiveUnpaidFines } from './circulation.service';
 
 export function rowsToCsv(headers: string[], rows: Array<Array<string | number | null | undefined>>): string {
   const escapeCell = (val: string | number | null | undefined): string => {
@@ -22,7 +24,8 @@ export async function getDashboardStats(actor: { id: string; role: UserRole }) {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
   if (actor.role === UserRole.member) {
-    const [activeLoans, overdueLoans, activeReservations, unpaidFines, unreadNotifications] =
+    const settings = await getLibrarySettings();
+    const [activeLoans, overdueLoans, activeReservations, unpaidFinesTotal, unreadNotifications] =
       await Promise.all([
         prisma.loan.count({ where: { userId: actor.id, returnedAt: null } }),
         prisma.loan.count({
@@ -34,10 +37,7 @@ export async function getDashboardStats(actor: { id: string; role: UserRole }) {
             status: { in: [ReservationStatus.waiting, ReservationStatus.ready] },
           },
         }),
-        prisma.fine.aggregate({
-          where: { userId: actor.id, status: FineStatus.unpaid },
-          _sum: { amount: true },
-        }),
+        computeEffectiveUnpaidFines(prisma, actor.id, settings, now),
         prisma.notification.count({ where: { userId: actor.id, read: false } }),
       ]);
 
@@ -46,7 +46,7 @@ export async function getDashboardStats(actor: { id: string; role: UserRole }) {
       activeLoans,
       overdueLoans,
       activeReservations,
-      unpaidFinesTotal: Number(unpaidFines._sum.amount ?? 0),
+      unpaidFinesTotal,
       unreadNotifications,
     };
   }

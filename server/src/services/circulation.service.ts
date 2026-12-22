@@ -22,10 +22,8 @@ import { recordAuditLog } from './audit.service';
 import { createNotification } from './notifications.service';
 import { env } from '../config/env';
 
-type DbTx = Prisma.TransactionClient;
-
-async function computeEffectiveUnpaidFines(
-  tx: DbTx,
+export async function computeEffectiveUnpaidFines(
+  tx: Prisma.TransactionClient | typeof prisma,
   userId: string,
   settings: LibrarySettings,
   now: Date,

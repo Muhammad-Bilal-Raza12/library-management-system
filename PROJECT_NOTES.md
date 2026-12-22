@@ -49,3 +49,12 @@ A full-stack Library Management System built as a monorepo with a Next.js fronte
   - `BorrowConfirmModal` on `/catalog` cards, `/books/[id]`, and `/my-books` ready holds; signed-out clicks redirect to `/login?next=/books/<id>`.
   - Added `/my-books` page linked in desktop/mobile nav and footer with **Current loans** (sorted by nearest due date, live days left, `due within 3 days` & `overdue` + `$1.00/day` fine highlights, Return & Renew), **Reservations** (queue position / hold expiry, Borrow now, Cancel), and **History** tabs.
   - Tests: 35/35 backend tests passing (including last-copy concurrency race test), server/client typecheck + lint passing.
+- **Phase 4 (Hero 3D Book, Privacy/Terms & Final Polish) — DONE**:
+  - Removed the hint caption and extra vertical gap beneath the animated book in `client/src/components/landing/HeroOpeningBook.tsx`.
+  - Fixed closed-book 3D Z-layering (24px thickness: back `-12px`, spine flush `-12px..+12px`, cream edges recessed at `-10px`, turning leaves flat at `-2px`/`+2px` with `rotateY(0deg)` and hidden when closed, front cover solid opaque at `+12px`). Zero white bleed-through on closed cover.
+  - Book starts **open** by default, closes on mouse hover (`onPointerEnter`), reopens on mouse leave (`onPointerLeave`), and toggles on tap/click.
+  - Added `/privacy` and `/terms` pages linked in `SiteFooter` (plus CC BY-SA 4.0 `goodbooks-10k` credit).
+  - Updated `/reports` CSV export link to use `getApiBase()` instead of hardcoded `localhost:4000`.
+  - Fixed `parsePythonStringList` in `server/scripts/import-goodbooks.ts` and cleaned 1,501 bracketed author names in local `lms_dev` (`remaining: 0`).
+  - Updated `/api/reports/dashboard` (`getDashboardStats`) to include live accruing overdue fines so `/dashboard` and `/my-books` match.
+  - Final verification: `35/35` backend tests passing, server & client typecheck + lint + production builds passing, live browser check passed on `/`, `/catalog`, `/login`, `/my-books`, `/privacy`, and `/terms`.
