@@ -131,6 +131,11 @@ model Book {
   categoryId       String   @map("category_id")
   genres           String?
   source           String   @default("curated")
+  averageRating    Float?   @map("average_rating")
+  ratingsCount     Int      @default(0) @map("ratings_count")
+  qualityScore     Float    @default(0) @map("quality_score")
+  hasProperCover   Boolean  @default(false) @map("has_proper_cover")
+  mature           Boolean  @default(false)
   replacementPrice Decimal? @map("replacement_price") @db.Decimal(10, 2)
   archived         Boolean  @default(false)
   createdAt        DateTime @default(now()) @map("created_at")
@@ -147,6 +152,8 @@ model Book {
   @@index([language])
   @@index([year])
   @@index([archived, title])
+  @@index([mature, archived, qualityScore])
+  @@index([mature, qualityScore])
   @@map("books")
 }
 

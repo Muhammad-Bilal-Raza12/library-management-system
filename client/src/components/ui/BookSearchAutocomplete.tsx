@@ -12,6 +12,7 @@ export interface BookSuggestion {
   title: string;
   year: number | null;
   coverUrl: string | null;
+  mature?: boolean;
   category: string;
   authors: string[];
   totalCopies: number;
@@ -268,9 +269,16 @@ export function BookSearchAutocomplete({
                         size="xs"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-sm font-bold text-ink">
-                          {book.title}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate font-display text-sm font-bold text-ink">
+                            {book.title}
+                          </p>
+                          {book.mature && (
+                            <span className="shrink-0 rounded-sm border border-danger-line bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold leading-none text-danger">
+                              18+
+                            </span>
+                          )}
+                        </div>
                         <p className="truncate text-xs text-ink-muted">
                           {book.authors.join(', ') || 'Unknown author'}
                           {book.year ? ` · ${book.year}` : ''}

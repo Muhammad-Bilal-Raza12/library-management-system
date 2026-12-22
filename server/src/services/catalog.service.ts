@@ -11,19 +11,30 @@ export interface CatalogQueryInput {
   language?: string;
   yearFrom?: number;
   yearTo?: number;
-  sort?: 'title_asc' | 'title_desc' | 'year_desc' | 'year_asc' | 'newest';
+  sort?: 'featured' | 'title_asc' | 'title_desc' | 'year_desc' | 'year_asc' | 'newest';
   page: number;
   limit: number;
   includeArchived?: boolean;
+  excludeMature?: boolean;
   currentUserId?: string;
 }
 
 export async function listBooks(input: CatalogQueryInput) {
-  const { q, category, available, language, yearFrom, yearTo, sort = 'title_asc', page, limit } =
-    input;
+  const {
+    q,
+    category,
+    available,
+    language,
+    yearFrom,
+    yearTo,
+    sort = 'featured',
+    page,
+    limit,
+  } = input;
 
   const where: Prisma.BookWhereInput = {
     ...(input.includeArchived ? {} : { archived: false }),
+    ...(input.excludeMature ? { mature: false } : {}),
   };
 
   if (q && q.trim().length > 0) {
@@ -88,11 +99,20 @@ export async function listBooks(input: CatalogQueryInput) {
     };
   }
 
-  let orderBy: Prisma.BookOrderByWithRelationInput = { title: 'asc' };
-  if (sort === 'title_desc') orderBy = { title: 'desc' };
-  else if (sort === 'year_desc') orderBy = { year: 'desc' };
-  else if (sort === 'year_asc') orderBy = { year: 'asc' };
-  else if (sort === 'newest') orderBy = { createdAt: 'desc' };
+  // Always push 18+ (mature) books to the end of EVERY sort order and filter
+  let orderBy: Prisma.BookOrderByWithRelationInput[] = [
+    { mature: 'asc' },
+    { qualityScore: 'desc' },
+    { title: 'asc' },
+  ];
+  if (sort === 'title_asc') orderBy = [{ mature: 'asc' }, { title: 'asc' }];
+  else if (sort === 'title_desc') orderBy = [{ mature: 'asc' }, { title: 'desc' }];
+  else if (sort === 'year_desc')
+    orderBy = [{ mature: 'asc' }, { year: 'desc' }, { qualityScore: 'desc' }];
+  else if (sort === 'year_asc')
+    orderBy = [{ mature: 'asc' }, { year: 'asc' }, { qualityScore: 'desc' }];
+  else if (sort === 'newest')
+    orderBy = [{ mature: 'asc' }, { createdAt: 'desc' }, { qualityScore: 'desc' }];
 
   const skip = (page - 1) * limit;
 
@@ -181,6 +201,10 @@ export async function listBooks(input: CatalogQueryInput) {
       language: book.language,
       coverUrl: book.coverUrl,
       genres: book.genres,
+      averageRating: book.averageRating,
+      ratingsCount: book.ratingsCount,
+      hasProperCover: book.hasProperCover,
+      mature: book.mature,
       archived: book.archived,
       category: book.category,
       authors: book.bookAuthors.map((ba) => ba.author),
@@ -237,8 +261,8 @@ export async function suggestBooks(rawQuery: string, limit = 8) {
       archived: false,
       OR: orClauses,
     },
-    take: safeLimit * 3,
-    orderBy: { title: 'asc' },
+    take: safeLimit * 5,
+    orderBy: [{ mature: 'asc' }, { qualityScore: 'desc' }, { title: 'asc' }],
     select: {
       id: true,
       isbn: true,
@@ -246,6 +270,8 @@ export async function suggestBooks(rawQuery: string, limit = 8) {
       title: true,
       year: true,
       coverUrl: true,
+      mature: true,
+      qualityScore: true,
       category: { select: { name: true } },
       bookAuthors: { include: { author: { select: { name: true } } } },
       copies: { select: { status: true } },
@@ -266,7 +292,13 @@ export async function suggestBooks(rawQuery: string, limit = 8) {
   };
 
   return candidates
-    .sort((a, b) => score(a) - score(b) || a.title.localeCompare(b.title))
+    .sort(
+      (a, b) =>
+        Number(a.mature) - Number(b.mature) ||
+        score(a) - score(b) ||
+        b.qualityScore - a.qualityScore ||
+        a.title.localeCompare(b.title),
+    )
     .slice(0, safeLimit)
     .map((b) => {
       const activeCopies = b.copies.filter((c) => c.status !== CopyStatus.withdrawn);
@@ -277,6 +309,7 @@ export async function suggestBooks(rawQuery: string, limit = 8) {
         title: b.title,
         year: b.year,
         coverUrl: b.coverUrl,
+        mature: b.mature,
         category: b.category.name,
         authors: b.bookAuthors.map((ba) => ba.author.name),
         totalCopies: activeCopies.length,
@@ -382,6 +415,9 @@ export async function getBookDetail(bookId: string, currentUserId?: string) {
     language: book.language,
     genres: book.genres,
     coverUrl: book.coverUrl,
+    averageRating: book.averageRating,
+    ratingsCount: book.ratingsCount,
+    mature: book.mature,
     replacementPrice: book.replacementPrice ? Number(book.replacementPrice) : null,
     archived: book.archived,
     createdAt: book.createdAt,

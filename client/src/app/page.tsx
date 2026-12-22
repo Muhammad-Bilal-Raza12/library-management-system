@@ -35,15 +35,17 @@ export default function HomePage() {
   const heroOpacity = useTransform(heroScroll, [0, 0.85], [1, 0.55]);
 
   const { data: booksRes, isLoading: booksLoading } = useQuery({
-    queryKey: ['home', 'shelf-books'],
-    queryFn: () => apiRequest<FullShelfBook[]>('/books?limit=28&sort=newest'),
+    queryKey: ['home', 'shelf-books', 'featured'],
+    queryFn: () =>
+      apiRequest<FullShelfBook[]>('/books?limit=28&sort=featured&excludeMature=true'),
     retry: 1,
     staleTime: 60_000,
   });
 
   const { data: availableRes, isLoading: availableLoading } = useQuery({
     queryKey: ['home', 'available-count'],
-    queryFn: () => apiRequest<Array<{ id: string }>>('/books?available=true&limit=1'),
+    queryFn: () =>
+      apiRequest<Array<{ id: string }>>('/books?available=true&limit=1&excludeMature=true'),
     retry: 1,
     staleTime: 60_000,
   });

@@ -17,6 +17,8 @@ import { Readable } from 'stream';
 import { parse } from 'csv-parse';
 import { CopyStatus, PrismaClient } from '@prisma/client';
 import { isbn13ToIsbn10, normalizeIsbnPair } from '../src/utils/isbn';
+import { classifyMatureBook } from '../src/utils/matureFilter';
+import { computeDiversifiedScores } from '../src/utils/ranking';
 
 const CSV_URL =
   'https://raw.githubusercontent.com/malcolmosh/goodbooks-10k/master/books_enriched.csv';
@@ -25,12 +27,18 @@ const prisma = new PrismaClient();
 
 function parseArgs(argv: string[]) {
   let filePath: string | null = null;
+  let tagsPath: string | null = null;
+  let bookTagsPath: string | null = null;
   let allowRemote = false;
   let limit: number | null = null;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--file' && argv[i + 1]) {
       filePath = argv[++i];
+    } else if (arg === '--tags' && argv[i + 1]) {
+      tagsPath = argv[++i];
+    } else if (arg === '--book-tags' && argv[i + 1]) {
+      bookTagsPath = argv[++i];
     } else if (arg === '--allow-remote') {
       allowRemote = true;
     } else if (arg === '--limit' && argv[i + 1]) {
@@ -38,7 +46,45 @@ function parseArgs(argv: string[]) {
       if (Number.isFinite(n) && n > 0) limit = n;
     }
   }
-  return { filePath, allowRemote, limit };
+  return { filePath, tagsPath, bookTagsPath, allowRemote, limit };
+}
+
+async function loadOptionalCommunityTags(
+  tagsPath: string | null,
+  bookTagsPath: string | null,
+): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>();
+  if (!tagsPath || !bookTagsPath || !fs.existsSync(tagsPath) || !fs.existsSync(bookTagsPath)) {
+    return result;
+  }
+
+  console.log(`Loading optional community tags from ${tagsPath} and ${bookTagsPath} ...`);
+  const tagNameById = new Map<string, string>();
+  const tagsParser = fs.createReadStream(tagsPath, { encoding: 'utf8' }).pipe(
+    parse({ columns: true, bom: true, skip_empty_lines: true }),
+  );
+  for await (const rec of tagsParser as AsyncIterable<Record<string, string>>) {
+    if (rec.tag_id && rec.tag_name) {
+      tagNameById.set(rec.tag_id.trim(), rec.tag_name.trim().toLowerCase());
+    }
+  }
+
+  const btParser = fs.createReadStream(bookTagsPath, { encoding: 'utf8' }).pipe(
+    parse({ columns: true, bom: true, skip_empty_lines: true }),
+  );
+  for await (const rec of btParser as AsyncIterable<Record<string, string>>) {
+    const grId = (rec.goodreads_book_id ?? '').trim();
+    const tagId = (rec.tag_id ?? '').trim();
+    const count = Number.parseInt(rec.count ?? '0', 10);
+    if (!grId || !tagId || count < 10) continue; // ignore stray low-count tags
+    const name = tagNameById.get(tagId);
+    if (!name) continue;
+    const list = result.get(grId) ?? [];
+    list.push(name);
+    result.set(grId, list);
+  }
+  console.log(`Loaded community tags for ${result.size} books.`);
+  return result;
 }
 
 function getDbHost(): string {
@@ -254,7 +300,10 @@ function makeCallNumber(categoryName: string, authorName: string, title: string,
   return `${prefix}.${letter}${num}${year ? ` ${year}` : ''}`;
 }
 
-function cleanCoverUrl(rawUrl: string | undefined, isbn13: string): string {
+function resolveCover(rawUrl: string | undefined, isbn13: string): {
+  coverUrl: string;
+  hasProperCover: boolean;
+} {
   const trimmed = (rawUrl ?? '').trim();
   if (
     trimmed &&
@@ -262,9 +311,27 @@ function cleanCoverUrl(rawUrl: string | undefined, isbn13: string): string {
     !trimmed.includes('nophoto') &&
     !trimmed.includes('assets/nophoto')
   ) {
-    return trimmed.replace(/^http:\/\//i, 'https://');
+    return {
+      coverUrl: trimmed.replace(/^http:\/\//i, 'https://'),
+      hasProperCover: true,
+    };
   }
-  return `https://covers.openlibrary.org/b/isbn/${isbn13}-M.jpg?default=false`;
+  return {
+    coverUrl: `https://covers.openlibrary.org/b/isbn/${isbn13}-M.jpg?default=false`,
+    hasProperCover: false,
+  };
+}
+
+function parseOptionalFloat(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const n = Number.parseFloat(raw.trim());
+  return Number.isFinite(n) && n > 0 ? Number(n.toFixed(3)) : null;
+}
+
+function parseOptionalInt(raw: string | undefined): number {
+  if (!raw) return 0;
+  const n = Number.parseFloat(raw.trim());
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
 }
 
 function parseYear(raw: string | undefined): number | null {
@@ -304,6 +371,10 @@ interface ParsedRow {
   year: number | null;
   language: string;
   coverUrl: string;
+  hasProperCover: boolean;
+  averageRating: number | null;
+  ratingsCount: number;
+  mature: boolean;
   categoryName: string;
   genres: string | null;
   authors: string[];
@@ -313,8 +384,15 @@ interface ParsedRow {
   isZeroAvailable: boolean;
 }
 
+interface CsvMetadataPatch {
+  averageRating: number | null;
+  ratingsCount: number;
+  hasProperCover: boolean;
+  mature: boolean;
+}
+
 async function main() {
-  const { filePath, allowRemote, limit } = parseArgs(process.argv.slice(2));
+  const { filePath, tagsPath, bookTagsPath, allowRemote, limit } = parseArgs(process.argv.slice(2));
   const dbHost = getDbHost();
   const isLocal = dbHost === 'localhost' || dbHost === '127.0.0.1' || dbHost === '::1';
 
@@ -325,6 +403,8 @@ async function main() {
   }
 
   console.log(`Target database host: ${dbHost}`);
+
+  const communityTagsByGrId = await loadOptionalCommunityTags(tagsPath, bookTagsPath);
 
   // 1. Ensure top-level & child categories exist idempotently
   const existingCategories = await prisma.category.findMany();
@@ -363,18 +443,24 @@ async function main() {
 
   // 2. Preload existing books (keeps all 96 curated books untouched, prevents duplicates by ISBN-13 or ISBN-10)
   const existingBooks = await prisma.book.findMany({
-    select: { id: true, isbn: true, isbn10: true, title: true },
+    select: { id: true, isbn: true, isbn10: true, title: true, source: true },
   });
   const seenIsbn13 = new Set<string>();
   const seenIsbn10 = new Set<string>();
-  const seenTitleKeys = new Set<string>();
+  const existingIdByIsbn13 = new Map<string, string>();
+  const existingIdByIsbn10 = new Map<string, string>();
+  const curatedIds = new Set<string>();
 
   for (const b of existingBooks) {
     const isbn13Clean = b.isbn.trim().toUpperCase();
     seenIsbn13.add(isbn13Clean);
+    existingIdByIsbn13.set(isbn13Clean, b.id);
+    if (b.source === 'curated') curatedIds.add(b.id);
     const derived10 = b.isbn10?.trim().toUpperCase() ?? isbn13ToIsbn10(isbn13Clean);
-    if (derived10) seenIsbn10.add(derived10);
-    seenTitleKeys.add(b.title.trim().toLowerCase());
+    if (derived10) {
+      seenIsbn10.add(derived10);
+      existingIdByIsbn10.set(derived10, b.id);
+    }
   }
 
   console.log(`Existing books in DB (preserved untouched): ${existingBooks.length}`);
@@ -398,11 +484,11 @@ async function main() {
   let skippedInvalid = 0;
 
   const toImport: ParsedRow[] = [];
+  const existingPatches = new Map<string, CsvMetadataPatch>();
   const allAuthorNames = new Set<string>();
 
   for await (const rec of parser as AsyncIterable<Record<string, string>>) {
     rawRows += 1;
-    if (limit && toImport.length >= limit) break;
 
     const rawTitle = (rec.title ?? rec.original_title ?? '').trim();
     if (!rawTitle) {
@@ -417,12 +503,44 @@ async function main() {
 
     const isbn13 = isbnPair.isbn13!;
     const isbn10 = isbnPair.isbn10;
+    const genreList = parsePythonStringList(rec.genres).slice(0, 8);
+    const grTags = communityTagsByGrId.get(seedKey) ?? [];
+    const rawDesc = (rec.description ?? '').trim();
+    const coverInfo = resolveCover(rec.image_url, isbn13);
+    const averageRating = parseOptionalFloat(rec.average_rating);
+    const ratingsCount = parseOptionalInt(rec.ratings_count);
+    const matureInfo = classifyMatureBook({
+      title: rawTitle,
+      originalTitle: rec.original_title,
+      genres: genreList,
+      tags: grTags,
+      description: rawDesc,
+    });
 
     // Duplicate protection across ISBN-13 and ISBN-10 against existing DB & earlier CSV rows
+    const existingBookId =
+      existingIdByIsbn13.get(isbn13) ?? (isbn10 ? existingIdByIsbn10.get(isbn10) : undefined);
+
+    if (existingBookId) {
+      skippedDuplicates += 1;
+      // Refresh rating/cover/mature metadata on already-imported goodbooks rows without touching curated content
+      if (!curatedIds.has(existingBookId) && !existingPatches.has(existingBookId)) {
+        existingPatches.set(existingBookId, {
+          averageRating,
+          ratingsCount,
+          hasProperCover: coverInfo.hasProperCover,
+          mature: matureInfo.mature,
+        });
+      }
+      continue;
+    }
+
     if (seenIsbn13.has(isbn13) || (isbn10 && seenIsbn10.has(isbn10))) {
       skippedDuplicates += 1;
       continue;
     }
+
+    if (limit && toImport.length >= limit) continue;
 
     seenIsbn13.add(isbn13);
     if (isbn10) seenIsbn10.add(isbn10);
@@ -431,14 +549,12 @@ async function main() {
     const finalAuthors = authors.length > 0 ? authors.slice(0, 6) : ['Unknown Author'];
     finalAuthors.forEach((a) => allAuthorNames.add(a));
 
-    const genreList = parsePythonStringList(rec.genres).slice(0, 8);
     const categoryName = mapGenresToCategory(genreList);
     const year = parseYear(rec.original_publication_year);
     const hash = fnv1aHash(isbn13);
     const copiesCount = 1 + (hash % 5); // 1 to 5 copies per book, deterministic across reruns
     const isZeroAvailable = hash % 12 === 0; // ~8.3% zero available copies for reservation testing
 
-    const rawDesc = (rec.description ?? '').trim();
     const description = rawDesc ? rawDesc.slice(0, 3500) : null;
 
     toImport.push({
@@ -448,7 +564,11 @@ async function main() {
       description,
       year,
       language: mapLanguage(rec.language_code),
-      coverUrl: cleanCoverUrl(rec.image_url, isbn13),
+      coverUrl: coverInfo.coverUrl,
+      hasProperCover: coverInfo.hasProperCover,
+      averageRating,
+      ratingsCount,
+      mature: matureInfo.mature,
       categoryName,
       genres: genreList.length > 0 ? genreList.join(', ') : null,
       authors: finalAuthors,
@@ -460,8 +580,38 @@ async function main() {
   }
 
   console.log(
-    `Parsed ${rawRows} CSV rows -> ${toImport.length} new unique books (${skippedDuplicates} duplicates skipped, ${skippedInvalid} invalid skipped, ${repairedIsbn10Count} ISBN-10 leading zeros restored, ${recomputedIsbn13Count} ISBN-13 recomputed).`,
+    `Parsed ${rawRows} CSV rows -> ${toImport.length} new unique books (${skippedDuplicates} duplicates skipped, ${existingPatches.size} existing books queued for metadata refresh, ${skippedInvalid} invalid skipped, ${repairedIsbn10Count} ISBN-10 leading zeros restored, ${recomputedIsbn13Count} ISBN-13 recomputed).`,
   );
+
+  // 3b. Refresh rating/cover/mature metadata on already-imported goodbooks rows in bulk SQL
+  if (existingPatches.size > 0) {
+    const entries = Array.from(existingPatches.entries());
+    const PATCH_BATCH = 500;
+    for (let i = 0; i < entries.length; i += PATCH_BATCH) {
+      const slice = entries.slice(i, i + PATCH_BATCH);
+      const valuesSql = slice
+        .map(([id, patch]) => {
+          const safeId = id.replace(/'/g, "''");
+          const rating = patch.averageRating === null ? 'NULL::double precision' : `${patch.averageRating}::double precision`;
+          const count = `${patch.ratingsCount}::integer`;
+          const cover = patch.hasProperCover ? 'true' : 'false';
+          const mature = patch.mature ? 'true' : 'false';
+          return `('${safeId}', ${rating}, ${count}, ${cover}, ${mature})`;
+        })
+        .join(', ');
+      await prisma.$executeRawUnsafe(`
+        UPDATE books AS b
+        SET
+          average_rating = v.average_rating,
+          ratings_count = v.ratings_count,
+          has_proper_cover = v.has_proper_cover,
+          mature = v.mature
+        FROM (VALUES ${valuesSql}) AS v(id, average_rating, ratings_count, has_proper_cover, mature)
+        WHERE b.id = v.id
+      `);
+    }
+    console.log(`Updated rating/cover/mature metadata on ${entries.length} existing goodbooks-10k rows.`);
+  }
 
   if (toImport.length > 0) {
     // 4. Upsert/insert authors in batches
@@ -496,6 +646,10 @@ async function main() {
           year: b.year,
           language: b.language,
           coverUrl: b.coverUrl,
+          hasProperCover: b.hasProperCover,
+          averageRating: b.averageRating,
+          ratingsCount: b.ratingsCount,
+          mature: b.mature,
           categoryId: categoryIdByName.get(b.categoryName) ?? fallbackCatId,
           genres: b.genres,
           source: 'goodbooks-10k',
@@ -640,21 +794,101 @@ async function main() {
     }
   }
 
-  const [totalBooks, curatedCount, goodbooksCount, totalCopies, zeroAvailCount] = await Promise.all([
-    prisma.book.count(),
-    prisma.book.count({ where: { source: 'curated' } }),
-    prisma.book.count({ where: { source: 'goodbooks-10k' } }),
-    prisma.copy.count(),
-    prisma.book.count({
-      where: {
-        archived: false,
-        copies: { none: { status: CopyStatus.available } },
-      },
-    }),
-  ]);
+  // 7. Recompute diversified Bayesian qualityScore across ALL books (including the 96 curated books)
+  //    and persist mature / hasProperCover on curated books too.
+  console.log('Computing quality rankings and mature flags across the full catalog...');
+  const allDbBooks = await prisma.book.findMany({
+    where: { archived: false },
+    select: {
+      id: true,
+      isbn: true,
+      title: true,
+      description: true,
+      genres: true,
+      coverUrl: true,
+      source: true,
+      averageRating: true,
+      ratingsCount: true,
+      hasProperCover: true,
+      mature: true,
+      category: { select: { name: true } },
+      bookAuthors: { include: { author: { select: { name: true } } } },
+    },
+  });
+
+  const curatedCoverUpdates: Array<{ id: string; hasProperCover: boolean; mature: boolean }> = [];
+  for (const b of allDbBooks) {
+    if (b.source === 'curated') {
+      const hasCover = Boolean(b.coverUrl && !b.coverUrl.includes('nophoto'));
+      const m = classifyMatureBook({
+        title: b.title,
+        genres: b.genres ? b.genres.split(',').map((s) => s.trim()) : [],
+        description: b.description,
+      }).mature;
+      b.hasProperCover = hasCover;
+      b.mature = m;
+      curatedCoverUpdates.push({ id: b.id, hasProperCover: hasCover, mature: m });
+    }
+  }
+
+  const scoreMap = computeDiversifiedScores(
+    allDbBooks.map((b) => ({
+      id: b.id,
+      isbn: b.isbn,
+      title: b.title,
+      authors: b.bookAuthors.map((ba) => ba.author.name),
+      categoryName: b.category.name,
+      source: b.source,
+      averageRating: b.averageRating,
+      ratingsCount: b.ratingsCount,
+      hasProperCover: b.hasProperCover,
+      mature: b.mature,
+    })),
+  );
+
+  // Batch-update quality_score (and curated cover/mature flags)
+  const curatedPatchById = new Map(curatedCoverUpdates.map((u) => [u.id, u]));
+  const SCORE_BATCH = 500;
+  for (let i = 0; i < allDbBooks.length; i += SCORE_BATCH) {
+    const slice = allDbBooks.slice(i, i + SCORE_BATCH);
+    const valuesSql = slice
+      .map((b) => {
+        const safeId = b.id.replace(/'/g, "''");
+        const score = scoreMap.get(b.id) ?? 0;
+        const cp = curatedPatchById.get(b.id);
+        const hasCover = cp ? cp.hasProperCover : b.hasProperCover;
+        const isMature = cp ? cp.mature : b.mature;
+        return `('${safeId}', ${score}::double precision, ${hasCover ? 'true' : 'false'}, ${isMature ? 'true' : 'false'})`;
+      })
+      .join(', ');
+    await prisma.$executeRawUnsafe(`
+      UPDATE books AS b
+      SET
+        quality_score = v.quality_score,
+        has_proper_cover = v.has_proper_cover,
+        mature = v.mature
+      FROM (VALUES ${valuesSql}) AS v(id, quality_score, has_proper_cover, mature)
+      WHERE b.id = v.id
+    `);
+  }
+
+  const [totalBooks, curatedCount, goodbooksCount, totalCopies, zeroAvailCount, matureCount] =
+    await Promise.all([
+      prisma.book.count(),
+      prisma.book.count({ where: { source: 'curated' } }),
+      prisma.book.count({ where: { source: 'goodbooks-10k' } }),
+      prisma.copy.count(),
+      prisma.book.count({
+        where: {
+          archived: false,
+          copies: { none: { status: CopyStatus.available } },
+        },
+      }),
+      prisma.book.count({ where: { mature: true } }),
+    ]);
 
   console.log(
-    `Import complete! Total books: ${totalBooks} (${curatedCount} curated, ${goodbooksCount} goodbooks-10k) | Total copies: ${totalCopies} | Zero-available books: ${zeroAvailCount}`,
+    `Import complete! Total books: ${totalBooks} (${curatedCount} curated, ${goodbooksCount} goodbooks-10k) | Total copies: ${totalCopies} | Zero-available: ${zeroAvailCount} | Flagged 18+: ${matureCount}`,
   );
   console.log(
     'Dataset credit: Zygmunt Zając (goodbooks-10k) & malcolmosh (goodbooks-10k-extended) — CC BY-SA 4.0',

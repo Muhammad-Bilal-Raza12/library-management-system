@@ -26,6 +26,10 @@ interface BookDetail {
   language: string;
   genres?: string | null;
   coverUrl: string | null;
+  averageRating?: number | null;
+  ratingsCount?: number;
+  hasProperCover?: boolean;
+  mature?: boolean;
   replacementPrice: number | null;
   archived: boolean;
   category: { id: string; name: string; parent: { id: string; name: string } | null };
@@ -214,6 +218,7 @@ export default function BookDetailPage() {
             authors={authorNames}
             coverUrl={book.coverUrl}
             size="lg"
+            fit="contain"
           />
 
           <div className="w-full space-y-3 border-t border-line pt-4">
@@ -364,18 +369,33 @@ export default function BookDetailPage() {
           )}
 
           <div>
-            <Link
-              href={`/catalog?category=${encodeURIComponent(book.category.name)}`}
-              className="text-sm font-semibold text-primary hover:underline dark:text-accent"
-            >
-              {book.category.parent ? `${book.category.parent.name} / ` : ''}
-              {book.category.name}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/catalog?category=${encodeURIComponent(book.category.name)}`}
+                className="text-sm font-semibold text-primary hover:underline dark:text-accent"
+              >
+                {book.category.parent ? `${book.category.parent.name} / ` : ''}
+                {book.category.name}
+              </Link>
+              {book.mature && (
+                <span className="rounded-sm border border-danger-line bg-danger-bg px-2 py-0.5 text-xs font-bold leading-none text-danger">
+                  18+ Mature content
+                </span>
+              )}
+            </div>
             <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
               {book.title}
             </h1>
             {book.subtitle && <p className="mt-2 text-lg text-ink-muted">{book.subtitle}</p>}
             <p className="mt-2 text-base font-semibold text-ink">By {authorNames.join(', ')}</p>
+            {book.averageRating != null && (book.ratingsCount ?? 0) > 0 && (
+              <p className="mt-1.5 text-sm text-ink-muted num-tabular">
+                <span className="font-semibold text-primary">
+                  ★ {book.averageRating.toFixed(2)}
+                </span>{' '}
+                / 5 · {book.ratingsCount!.toLocaleString()} reader ratings
+              </p>
+            )}
           </div>
 
           <dl className="grid grid-cols-2 gap-6 border-y border-line py-5 text-sm sm:grid-cols-4">

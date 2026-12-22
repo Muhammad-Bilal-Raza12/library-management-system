@@ -10,7 +10,6 @@ import { useAuth } from '@/components/providers';
 import { BookCover } from '@/components/ui/BookCover';
 import { BookSearchAutocomplete } from '@/components/ui/BookSearchAutocomplete';
 import { BorrowCandidate, BorrowConfirmModal } from '@/components/ui/BorrowConfirmModal';
-import { StatusChip } from '@/components/ui/StatusChip';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { PageHeaderSkeleton, SkeletonBlock } from '@/components/ui/Skeleton';
@@ -24,6 +23,10 @@ interface CatalogBook {
   year: number | null;
   language: string;
   coverUrl: string | null;
+  averageRating?: number | null;
+  ratingsCount?: number;
+  hasProperCover?: boolean;
+  mature?: boolean;
   category: { id: string; name: string };
   authors: Array<{ id: string; name: string }>;
   shelfLocation: string | null;
@@ -61,7 +64,7 @@ function CatalogContent() {
   const language = searchParams.get('language') ?? '';
   const yearFrom = searchParams.get('yearFrom') ?? '';
   const yearTo = searchParams.get('yearTo') ?? '';
-  const sort = searchParams.get('sort') ?? 'title_asc';
+  const sort = searchParams.get('sort') ?? 'featured';
   const page = Number(searchParams.get('page') ?? '1') || 1;
 
   useEffect(() => {
@@ -333,6 +336,7 @@ function CatalogContent() {
           onChange={(e) => updateParams({ sort: e.target.value })}
           className="mt-1.5 min-h-[44px] w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink"
         >
+          <option value="featured">Featured (best first)</option>
           <option value="title_asc">Title (A to Z)</option>
           <option value="title_desc">Title (Z to A)</option>
           <option value="year_desc">Publication year (newest)</option>
@@ -418,24 +422,27 @@ function CatalogContent() {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[224px_minmax(0,1fr)]">
         {/* Desktop left filter rail */}
-        <aside aria-label="Catalog filters" className="hidden lg:col-span-3 lg:block">
-          <div className="sticky top-24 pr-4">{filterControls}</div>
+        <aside aria-label="Catalog filters" className="hidden lg:block">
+          <div className="sticky top-24 pr-2">{filterControls}</div>
         </aside>
 
         {/* Right book grid */}
-        <section aria-label="Catalog results" className="space-y-6 lg:col-span-9">
+        <section aria-label="Catalog results" className="min-w-0 space-y-6">
           {feedback && <Alert tone={feedback.tone}>{feedback.text}</Alert>}
 
           {isLoading ? (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="space-y-3">
-                  <SkeletonBlock className="aspect-[2/3] w-full rounded-sm" />
-                  <SkeletonBlock className="h-5 w-4/5" />
-                  <SkeletonBlock className="h-4 w-1/2" />
-                  <SkeletonBlock className="h-5 w-1/3" />
+            <div
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5"
+              aria-busy="true"
+            >
+              {Array.from({ length: 10 }).map((_, idx) => (
+                <div key={idx} className="space-y-2.5 rounded-md border border-line/60 bg-surface/30 p-2.5">
+                  <SkeletonBlock className="h-[208px] w-full rounded-sm sm:h-[224px]" />
+                  <SkeletonBlock className="h-4 w-4/5" />
+                  <SkeletonBlock className="h-3.5 w-1/2" />
+                  <SkeletonBlock className="h-8 w-full" />
                 </div>
               ))}
             </div>
@@ -455,53 +462,67 @@ function CatalogContent() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 xl:grid-cols-5">
                 {books.map((book) => {
                   const authorNames = book.authors.map((a) => a.name);
                   const isAvailable = book.availableCopies > 0;
                   return (
-                    <article key={book.id} className="flex flex-col">
+                    <article
+                      key={book.id}
+                      className="flex h-full min-w-0 flex-col rounded-md border border-line/70 bg-surface/35 p-2.5 transition-colors hover:border-line-strong hover:bg-surface/65 sm:p-3"
+                    >
                       <Link
                         href={`/books/${book.id}`}
-                        className="group block overflow-hidden rounded-sm transition-transform duration-150 hover:-translate-y-1"
+                        className="group relative block overflow-hidden rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
                         <BookCover
                           title={book.title}
                           authors={authorNames}
                           coverUrl={book.coverUrl}
-                          size="grid"
+                          size="card"
+                          fit="contain"
                         />
+                        {book.mature && (
+                          <span className="pointer-events-none absolute right-1.5 top-1.5 rounded-sm border border-danger-line bg-danger-bg px-1.5 py-0.5 text-[10px] font-bold leading-none text-danger shadow-sm">
+                            18+
+                          </span>
+                        )}
                       </Link>
 
-                      <div className="mt-3 flex flex-1 flex-col gap-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <StatusChip
-                            tone={isAvailable ? 'available' : 'dueSoon'}
-                            label={
-                              isAvailable
-                                ? `${book.availableCopies} available`
-                                : 'All copies out'
-                            }
-                          />
-                          {book.shelfLocation && (
-                            <span className="text-xs font-medium text-ink-muted num-tabular">
-                              {book.shelfLocation}
-                            </span>
-                          )}
-                        </div>
-
+                      <div className="mt-2.5 flex min-w-0 flex-1 flex-col gap-1">
                         <Link
                           href={`/books/${book.id}`}
-                          className="font-display text-lg font-bold leading-snug text-ink hover:text-primary hover:underline"
+                          className="line-clamp-2 font-display text-sm font-bold leading-snug text-ink hover:text-primary hover:underline sm:text-[15px]"
                         >
                           {book.title}
                         </Link>
-                        <p className="text-sm text-ink-muted">
+                        <p className="truncate text-xs text-ink-muted">
                           {authorNames.join(', ') || 'Unknown author'}
                         </p>
-                        <p className="mt-auto pt-1 text-xs text-ink-muted num-tabular">
+
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold num-tabular">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 leading-none ${
+                              isAvailable
+                                ? 'border-ok-line bg-ok-bg text-ok'
+                                : 'border-warn-line bg-warn-bg text-warn'
+                            }`}
+                          >
+                            {isAvailable
+                              ? `${book.availableCopies} avail.`
+                              : 'All out'}
+                          </span>
+                          {book.averageRating != null && (book.ratingsCount ?? 0) > 0 ? (
+                            <span className="text-ink-muted">
+                              <span className="text-primary">★</span> {book.averageRating.toFixed(1)}
+                            </span>
+                          ) : book.year ? (
+                            <span className="text-ink-muted">{book.year}</span>
+                          ) : null}
+                        </div>
+
+                        <p className="truncate text-[11px] text-ink-muted num-tabular">
                           {book.category.name}
-                          {book.year ? ` · ${book.year}` : ''}
                           {!isAvailable && book.earliestReturnDate
                             ? ` · Back ${new Date(book.earliestReturnDate).toLocaleDateString('en-GB', {
                                 day: 'numeric',
@@ -510,19 +531,19 @@ function CatalogContent() {
                             : ''}
                         </p>
 
-                        <div className="pt-2">
+                        <div className="mt-auto pt-2">
                           {book.myActiveLoanId ? (
                             <Link
                               href="/my-books"
-                              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-md border border-ok-line bg-ok-bg px-3 text-sm font-semibold text-ok hover:bg-ok-bg/80"
+                              className="inline-flex min-h-[36px] w-full items-center justify-center rounded-md border border-ok-line bg-ok-bg px-2 text-xs font-semibold text-ok hover:bg-ok-bg/80"
                             >
-                              Borrowed · View in My Books
+                              Borrowed · My Books
                             </Link>
                           ) : book.myReservation?.status === 'ready' ? (
                             <Button
                               type="button"
                               size="sm"
-                              className="w-full"
+                              className="min-h-[36px] w-full px-2 text-xs sm:text-sm"
                               onClick={() => handleBorrowClick(book, true)}
                             >
                               Borrow held copy
@@ -530,15 +551,15 @@ function CatalogContent() {
                           ) : book.myReservation?.status === 'waiting' ? (
                             <Link
                               href="/my-books?tab=reservations"
-                              className="inline-flex min-h-[40px] w-full items-center justify-center rounded-md border border-warn-line bg-warn-bg px-3 text-sm font-semibold text-warn hover:bg-warn-bg/80"
+                              className="inline-flex min-h-[36px] w-full items-center justify-center rounded-md border border-warn-line bg-warn-bg px-2 text-xs font-semibold text-warn hover:bg-warn-bg/80"
                             >
-                              Reserved · View queue
+                              Reserved · Queue
                             </Link>
                           ) : isAvailable ? (
                             <Button
                               type="button"
                               size="sm"
-                              className="w-full"
+                              className="min-h-[36px] w-full px-2 text-xs sm:text-sm"
                               onClick={() => handleBorrowClick(book)}
                             >
                               Borrow
@@ -549,7 +570,7 @@ function CatalogContent() {
                               variant="outline"
                               size="sm"
                               isLoading={reserveBusyId === book.id}
-                              className="w-full"
+                              className="min-h-[36px] w-full px-2 text-xs sm:text-sm"
                               onClick={() => handleReserveClick(book)}
                             >
                               Reserve

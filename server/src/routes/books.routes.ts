@@ -30,10 +30,16 @@ const listBooksQuerySchema = z.object({
   language: z.string().max(60).optional(),
   yearFrom: z.coerce.number().int().min(1000).max(2100).optional(),
   yearTo: z.coerce.number().int().min(1000).max(2100).optional(),
-  sort: z.enum(['title_asc', 'title_desc', 'year_desc', 'year_asc', 'newest']).optional(),
+  sort: z
+    .enum(['featured', 'title_asc', 'title_desc', 'year_desc', 'year_asc', 'newest'])
+    .optional(),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(24),
   includeArchived: z
+    .enum(['true', 'false'])
+    .transform((v) => v === 'true')
+    .optional(),
+  excludeMature: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),

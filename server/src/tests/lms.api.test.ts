@@ -455,4 +455,78 @@ describe('Phases 2–5 — Catalog, Circulation, Reservations, Fines, Jobs, Repo
     const borrowHeld = await loserAgent.post(`/api/books/${bookIds[0]}/borrow`);
     expect(borrowHeld.status).toBe(201);
   });
+
+  it('orders mature books last in every sort, excludes them when requested, and pushes them last in suggest', async () => {
+    const cat = await prisma.category.create({ data: { name: 'General Fiction' } });
+    const author = await prisma.author.create({ data: { name: 'Order Author' } });
+
+    const bTop = await prisma.book.create({
+      data: {
+        isbn: '9781111111111',
+        title: 'Zebra Great Read',
+        year: 2020,
+        language: 'English',
+        categoryId: cat.id,
+        qualityScore: 9.5,
+        mature: false,
+        hasProperCover: true,
+        bookAuthors: { create: { authorId: author.id } },
+      },
+    });
+    const bAlpha = await prisma.book.create({
+      data: {
+        isbn: '9781111111112',
+        title: 'Middle Good Book',
+        year: 1995,
+        language: 'English',
+        categoryId: cat.id,
+        qualityScore: 4.1,
+        mature: false,
+        hasProperCover: true,
+        bookAuthors: { create: { authorId: author.id } },
+      },
+    });
+    const bMature = await prisma.book.create({
+      data: {
+        isbn: '9781111111113',
+        title: 'AAA Adult Novel',
+        year: 2024,
+        language: 'English',
+        categoryId: cat.id,
+        qualityScore: 9.9,
+        mature: true,
+        hasProperCover: true,
+        bookAuthors: { create: { authorId: author.id } },
+      },
+    });
+
+    // Default (featured): top safe book first, mature book strictly last despite higher raw score
+    const featuredRes = await request(app).get('/api/books');
+    expect(featuredRes.status).toBe(200);
+    expect(featuredRes.body.data.map((b: { id: string }) => b.id)).toEqual([
+      bTop.id,
+      bAlpha.id,
+      bMature.id,
+    ]);
+
+    // Every sort order keeps mature last
+    for (const sort of ['title_asc', 'title_desc', 'year_desc', 'year_asc', 'newest']) {
+      const res = await request(app).get(`/api/books?sort=${sort}`);
+      expect(res.status).toBe(200);
+      const ids = res.body.data.map((b: { id: string }) => b.id);
+      expect(ids[ids.length - 1]).toBe(bMature.id);
+    }
+
+    // excludeMature=true hides mature books completely (home page / featured sections)
+    const safeOnly = await request(app).get('/api/books?excludeMature=true');
+    expect(safeOnly.status).toBe(200);
+    expect(safeOnly.body.data.map((b: { id: string }) => b.id)).toEqual([bTop.id, bAlpha.id]);
+
+    // Suggest lists mature matches last even if title starts with query
+    const suggestRes = await request(app).get('/api/books/suggest?q=Order%20Author');
+    expect(suggestRes.status).toBe(200);
+    const suggestIds = suggestRes.body.data.map((b: { id: string }) => b.id);
+    expect(suggestIds[suggestIds.length - 1]).toBe(bMature.id);
+    expect(suggestRes.body.data[suggestRes.body.data.length - 1].mature).toBe(true);
+  });
 });
